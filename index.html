@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <title>英语口语期末 30s 冲刺台</title>
+  <!-- 纯本地相对路径引用，零外链 CDN，双击离线打开和国内手机访问都能秒开 -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部粘性导航栏（桌面端显示 4 个视图切换，手机端切到底部导航栏） -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandHomeBtn" aria-label="返回冲刺总览">
+        <span class="brand-badge">30s</span>
+        <span class="brand-text">
+          <strong>英语口语冲刺台</strong>
+          <small>50 朗读 · 60 翻译</small>
+        </span>
+      </button>
+
+      <nav class="desktop-nav" aria-label="主导航">
+        <button type="button" class="nav-tab is-active" data-tab="overview">🏠 总览</button>
+        <button type="button" class="nav-tab" data-tab="read">🎙️ 朗读 50</button>
+        <button type="button" class="nav-tab" data-tab="trans">⚡ 翻译 60</button>
+        <button type="button" class="nav-tab" data-tab="mock">🎯 模拟考场</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="mini-progress" id="miniProgressBadge" title="已掌握总数">0/110</span>
+        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切换浅色/深色主题" title="切换护眼模式">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 页面主内容区域 -->
+  <main class="container">
+    <!-- 视图 1：冲刺总览（四关路线图） -->
+    <section id="view-overview" class="view is-active" aria-label="冲刺总览"></section>
+
+    <!-- 视图 2：朗读 50 篇精练 -->
+    <section id="view-read" class="view" aria-label="朗读 50 篇"></section>
+
+    <!-- 视图 3：翻译 60 句遮罩快刷 -->
+    <section id="view-trans" class="view" aria-label="翻译 60 句"></section>
+
+    <!-- 视图 4：30 秒全真模拟考场 -->
+    <section id="view-mock" class="view" aria-label="30秒全真模拟考场"></section>
+  </main>
+
+  <!-- 手机端底部固定导航栏（宽度 <= 760px 时展示） -->
+  <nav class="mobile-nav" aria-label="移动端底部导航">
+    <button type="button" class="mnav-tab is-active" data-tab="overview">
+      <span class="mnav-icon">🏠</span>
+      <span>总览</span>
+    </button>
+    <button type="button" class="mnav-tab" data-tab="read">
+      <span class="mnav-icon">🎙️</span>
+      <span>朗读</span>
+    </button>
+    <button type="button" class="mnav-tab" data-tab="trans">
+      <span class="mnav-icon">⚡</span>
+      <span>翻译</span>
+    </button>
+    <button type="button" class="mnav-tab" data-tab="mock">
+      <span class="mnav-icon">🎯</span>
+      <span>模拟</span>
+    </button>
+  </nav>
+
+  <!-- 题号网格快速跳转抽屉/弹窗 -->
+  <div class="modal-backdrop" id="gridModal" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="gridModalTitle">
+      <div class="modal-head">
+        <h3 id="gridModalTitle">题号快速跳转</h3>
+        <button type="button" class="icon-btn" id="gridModalCloseBtn" aria-label="关闭弹窗">✕</button>
+      </div>
+      <div class="grid-legend">
+        <span><i class="dot dot-ok"></i>已掌握</span>
+        <span><i class="dot dot-wrong"></i>易卡壳</span>
+        <span><i class="dot dot-none"></i>未练</span>
+        <span id="gridLongLegend"><i class="dot dot-long"></i>≥69词预警</span>
+      </div>
+      <div class="number-grid" id="gridModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 轻量 Toast 通知条 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- 隐藏的文件选择框，用于导入进度 JSON -->
+  <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+
+  <!-- 先加载由 build_site.py 生成的增强题库，再加载应用主逻辑 -->
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
