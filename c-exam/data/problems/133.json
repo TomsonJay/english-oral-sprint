@@ -1,0 +1,1 @@
+{"id":133,"title":"报数（指针题）","difficulty":"中","phase_label":"第6期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":32,"description_html":"<p>N个人围成一圈，顺序排号。从第1个人开始报数（从1到3报数），凡报到3的人退出圈子，问最后留下的是原来第几号的那位。</p>","input_desc":"每行为一个整数N。有多组测试数据，直到输入文件结束。","output_desc":"输出最后留下来的那位的号码。","samples":[{"input":"8","output":"7\r\n"}],"hint":"","test_count":10}

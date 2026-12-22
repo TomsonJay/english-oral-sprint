@@ -1,0 +1,35 @@
+{
+  "version": "yowasp-clang-22.0.0-c-v1",
+  "engine": "@yowasp/clang 22.0.0-git20695-13 (Apache-2.0)",
+  "assets": {
+    "llvm.core.wasm": {
+      "gzip": true,
+      "rawSize": 74467624,
+      "gzSize": 22481098,
+      "parts": [
+        {
+          "file": "llvm.core.wasm.gz.part0",
+          "size": 11534336
+        },
+        {
+          "file": "llvm.core.wasm.gz.part1",
+          "size": 10946762
+        }
+      ],
+      "contentType": "application/wasm"
+    },
+    "llvm-resources.tar": {
+      "gzip": true,
+      "rawSize": 2733056,
+      "gzSize": 678022,
+      "parts": [
+        {
+          "file": "llvm-resources.tar.gz",
+          "size": 678022
+        }
+      ],
+      "contentType": "application/octet-stream"
+    }
+  },
+  "totalDownloadBytes": 23456917
+}

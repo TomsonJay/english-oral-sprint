@@ -1,0 +1,1 @@
+{"id":263,"title":"C语言程序设计教程（第三版）课后习题6.4","difficulty":"低","phase_label":"iSTEP C语言题单","source":"iSTEP","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":64,"description_html":"<p>求Sn=1!+2!+3!+4!+5!+…+n!之值，其中n是一个数字.<br /></p>","input_desc":"<p>n</p>","output_desc":"<p>和</p>","samples":[{"input":"5","output":"153"}],"hint":"","test_count":8}

@@ -1,0 +1,1 @@
+[{"input":"10001\n","output":"137\n"},{"input":"100000\n","output":"800\n"},{"input":"997002\n","output":"999\n"},{"input":"2147483646\n","output":"993\n"},{"input":"2147483640\n","output":"904\n"},{"input":"10100\n","output":"505\n"},{"input":"10201\n","output":"101\n"},{"input":"994009\n","output":"997\n"},{"input":"100000000\n","output":"800\n"}]

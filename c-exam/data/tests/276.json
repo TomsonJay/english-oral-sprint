@@ -1,0 +1,1 @@
+[{"input":"97\n","output":"prime\n"},{"input":"0\n","output":"not prime\n"},{"input":"1\n","output":"not prime\n"},{"input":"2\n","output":"prime\n"},{"input":"3\n","output":"prime\n"},{"input":"4\n","output":"not prime\n"},{"input":"9\n","output":"not prime\n"},{"input":"25\n","output":"not prime\n"},{"input":"997\n","output":"prime\n"},{"input":"1000003\n","output":"prime\n"}]

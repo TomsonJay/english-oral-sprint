@@ -1,0 +1,1 @@
+{"id":297,"title":"寻找子串个数(串)","difficulty":"中","phase_label":"iSTEP C语言题单","source":"iSTEP","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>从字符串s中找出字符串t出现的次数，没有则输出0。<br /></p>","input_desc":"<p>输入两个字符串<br /></p>","output_desc":"<p>输出个数<br /></p>","samples":[{"input":"112121\n121","output":"2"}],"hint":"","test_count":8}

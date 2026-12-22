@@ -1,0 +1,1 @@
+{"id":141,"title":"C语言程序设计教程（第三版）课后习题9.8","difficulty":"低","phase_label":"第7期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>分别用函数和带参的宏，从三个数中找出最大的数。</p>","input_desc":"3个实数","output_desc":"最大的数,输出两遍，先用函数，再用宏。 保留3位小数。","samples":[{"input":"1 2 3","output":"3.000\r\n3.000\r\n"}],"hint":"","test_count":10}

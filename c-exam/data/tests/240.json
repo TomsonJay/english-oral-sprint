@@ -1,0 +1,1 @@
+[{"input":"1 3\n","output":"0.6667\n"},{"input":"1.0 1\n","output":"1.0000\n"},{"input":"2.0 5\n","output":"0.9333\n"},{"input":"0.5 10\n","output":"0.3935\n"},{"input":"3.0 12\n","output":"0.9500\n"},{"input":"1.5 15\n","output":"0.7769\n"},{"input":"4.0 20\n","output":"0.9817\n"},{"input":"2.7 18\n","output":"0.9328\n"}]

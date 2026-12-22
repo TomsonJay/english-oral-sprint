@@ -1,0 +1,1 @@
+{"id":3,"title":"两位整数立方的尾数（输入输出）","difficulty":"低","phase_label":"第1期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>求任何一个两位整数3次方的最后三位数字构成的数</p>","input_desc":"输入一个大于等于10，小于等于99的整数","output_desc":"输出由整数3次方的最后三个数字构成的数","samples":[{"input":"11","output":"331\r\n"}],"hint":"输入的数据可能有多组。","test_count":10}

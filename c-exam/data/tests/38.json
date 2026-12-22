@@ -1,0 +1,1 @@
+[{"input":"a\n","output":"No\r\n"},{"input":"A\n","output":"Yes\r\n"},{"input":"4\n","output":"No\r\n"},{"input":"z\n","output":"No\r\n"},{"input":"Z\n","output":"Yes\r\n"},{"input":"9\n","output":"No\r\n"},{"input":"!\n","output":"No\r\n"},{"input":"m\n","output":"No\r\n"},{"input":"Q\n","output":"Yes\r\n"}]

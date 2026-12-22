@@ -1,0 +1,1 @@
+{"id":88,"title":"单词查找(数组）","difficulty":"中","phase_label":"第3期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>从键盘输入的字符串（长度不超过100）中查找是否含有单词“is”(大小写不区分)，有则将其删除，输出结果字符串。</p>","input_desc":"用回车结束的一个字符串","output_desc":"删除单词\"is\"后的字符串","samples":[{"input":"ThIsisatest","output":"Thatest\r\n"}],"hint":"","test_count":10}

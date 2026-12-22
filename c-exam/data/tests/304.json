@@ -1,0 +1,1 @@
+[{"input":"8-[{2+7]}","output":"NO\n"},{"input":"5+{[2X5]+2}\n","output":"YES\n"},{"input":"((a+b)*[c-{d/e}])\n","output":"YES\n"},{"input":"(((1+2))\n","output":"NO\n"},{"input":"1+2)\n","output":"NO\n"},{"input":"([)]\n","output":"NO\n"},{"input":"1+2*3-4\n","output":"YES\n"},{"input":"{[()]}{[]}\n","output":"YES\n"}]

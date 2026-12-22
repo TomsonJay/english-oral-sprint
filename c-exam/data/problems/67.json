@@ -1,0 +1,1 @@
+{"id":67,"title":"整数输入输出","difficulty":"低","phase_label":"第2期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>从键盘输入一个十进制整数，以八进制和十六进制的形式输出。</p>","input_desc":"十进制整数","output_desc":"八进制及十六进制整数","samples":[{"input":"10","output":"012, 0xa\r\n"}],"hint":"","test_count":10}

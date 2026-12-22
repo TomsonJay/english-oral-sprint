@@ -1,0 +1,1 @@
+[{"input":"1234\n","output":"10\r\n"},{"input":"9999\n","output":"36\r\n"},{"input":"1000\n","output":"1\r\n"},{"input":"5000\n","output":"5\r\n"},{"input":"2024\n","output":"8\r\n"},{"input":"1111\n","output":"4\r\n"},{"input":"9876\n","output":"30\r\n"},{"input":"4321\n","output":"10\r\n"},{"input":"7000\n","output":"7\r\n"},{"input":"6006\n","output":"12\r\n"}]

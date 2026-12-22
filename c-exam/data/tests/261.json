@@ -1,0 +1,1 @@
+[{"input":"-40","output":"c=-40.00\n"},{"input":"32\n","output":"c=0.00\n"},{"input":"212\n","output":"c=100.00\n"},{"input":"0\n","output":"c=-17.78\n"},{"input":"100\n","output":"c=37.78\n"},{"input":"98.6\n","output":"c=37.00\n"},{"input":"-100\n","output":"c=-73.33\n"},{"input":"68\n","output":"c=20.00\n"},{"input":"451\n","output":"c=232.78\n"}]

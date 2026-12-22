@@ -1,0 +1,1 @@
+{"id":57,"title":"最大公约数和最小公倍数－循环","difficulty":"低","phase_label":"第2期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>输入两个正整数m和n，输出其最大公约数GCD和最小公倍数LCM。</p>","input_desc":"2 4\n6 9","output_desc":"2 4\n3 18","samples":[{"input":"6 9","output":"3 18\r\n"}],"hint":"LCM*GCD=m*n","test_count":10}

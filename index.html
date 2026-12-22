@@ -4,96 +4,526 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1e3a5f" />
-  <title>英语口语期末 30s 冲刺台</title>
-  <!-- 纯本地相对路径引用，零外链 CDN，双击离线打开和国内手机访问都能秒开 -->
-  <link rel="stylesheet" href="./styles.css" />
+  <title>期末备考双科冲刺台 · 英语口语 &amp; C 语言模拟考试</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <!-- 零外链 CDN，纯原生轻量响应式样式，支持浅色/深色自动与手动切换 -->
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --bg-grad-a: #e8effc;
+      --bg-grad-b: #f7f1e3;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --ink: #16263f;
+      --ink-muted: #5a6b84;
+      --border: #dde3ee;
+      --primary: #1e3a5f;
+      --english-accent: #d97706;
+      --english-soft: #fef3c7;
+      --english-line: #fcd34d;
+      --c-accent: #2563eb;
+      --c-soft: #eff6ff;
+      --c-line: #93c5fd;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --shadow: 0 10px 30px rgba(22, 38, 63, 0.08);
+      --shadow-hover: 0 16px 38px rgba(22, 38, 63, 0.13);
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0f1621;
+      --bg-grad-a: #162338;
+      --bg-grad-b: #1e1c24;
+      --surface: #17202e;
+      --surface-soft: #1f2a3c;
+      --ink: #edf2f9;
+      --ink-muted: #9aa9c0;
+      --border: #2a364a;
+      --primary: #60a5fa;
+      --english-accent: #fbbf24;
+      --english-soft: rgba(251, 191, 36, 0.14);
+      --english-line: rgba(251, 191, 36, 0.45);
+      --c-accent: #60a5fa;
+      --c-soft: rgba(96, 165, 250, 0.14);
+      --c-line: rgba(96, 165, 250, 0.45);
+      --ok-bg: rgba(52, 211, 153, 0.16);
+      --ok-ink: #34d399;
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+      --shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.46);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, var(--bg-grad-a) 0%, transparent 45%),
+        radial-gradient(circle at 90% 18%, var(--bg-grad-b) 0%, transparent 42%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 18px 44px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 34px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      object-fit: cover;
+      flex: 0 0 42px;
+    }
+    .brand-text strong {
+      display: block;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+    .brand-text span {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .theme-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 17px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .theme-btn:hover { border-color: var(--primary); }
+    .theme-btn:active { transform: scale(0.95); }
+    .theme-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+    /* 首屏标题区 */
+    .hero {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4.4vw, 38px);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0 auto;
+      max-width: 600px;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    /* 双科目入口卡片 */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .subject-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 24px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .subject-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+    }
+    .subject-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+    .subject-card.english:hover { border-color: var(--english-line); }
+    .subject-card.cexam:hover { border-color: var(--c-line); }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      flex: 0 0 52px;
+    }
+    .english .card-icon { background: var(--english-soft); border: 1px solid var(--english-line); }
+    .cexam .card-icon { background: var(--c-soft); border: 1px solid var(--c-line); }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--ink-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-pill.has-progress {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .subject-card h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.3;
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+    }
+
+    .feature-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 2px;
+    }
+    .feature-tags span {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      color: var(--ink-muted);
+    }
+
+    .card-stats {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .stat-note {
+      color: var(--ink-muted);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .enter-btn {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .english .enter-btn { color: var(--english-accent); }
+    .cexam .enter-btn { color: var(--c-accent); }
+
+    /* 底部说明条 */
+    .info-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .info-item strong {
+      display: block;
+      color: var(--ink);
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+
+    .footer {
+      margin-top: auto;
+      padding-top: 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .cards { grid-template-columns: 1fr; }
+      .info-bar { grid-template-columns: 1fr; gap: 10px; }
+      .subject-card { padding: 20px; }
+      .topbar { margin-bottom: 22px; }
+    }
+  </style>
 </head>
 <body>
-  <!-- 顶部粘性导航栏（桌面端显示 4 个视图切换，手机端切到底部导航栏） -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <button type="button" class="brand" id="brandHomeBtn" aria-label="返回冲刺总览">
-        <span class="brand-badge">30s</span>
-        <span class="brand-text">
-          <strong>英语口语冲刺台</strong>
-          <small>50 朗读 · 60 翻译</small>
-        </span>
-      </button>
-
-      <nav class="desktop-nav" aria-label="主导航">
-        <button type="button" class="nav-tab is-active" data-tab="overview">🏠 总览</button>
-        <button type="button" class="nav-tab" data-tab="read">🎙️ 朗读 50</button>
-        <button type="button" class="nav-tab" data-tab="trans">⚡ 翻译 60</button>
-        <button type="button" class="nav-tab" data-tab="mock">🎯 模拟考场</button>
-      </nav>
-
-      <div class="topbar-actions">
-        <span class="mini-progress" id="miniProgressBadge" title="已掌握总数">0/110</span>
-        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切换浅色/深色主题" title="切换护眼模式">🌙</button>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./favicon.ico" alt="备考台图标" width="42" height="42" />
+        <div class="brand-text">
+          <strong>期末双科备考总站</strong>
+          <span>纯静态极速托管 · 进度本地保存</span>
+        </div>
       </div>
-    </div>
-  </header>
+      <button type="button" class="theme-btn" id="portalThemeBtn" aria-label="切换浅色/深色主题" title="切换浅色/深色主题">🌙</button>
+    </header>
 
-  <!-- 页面主内容区域 -->
-  <main class="container">
-    <!-- 视图 1：冲刺总览（四关路线图） -->
-    <section id="view-overview" class="view is-active" aria-label="冲刺总览"></section>
+    <section class="hero">
+      <span class="hero-tag">零外链 · 秒开 · 手机 / 电脑自适应</span>
+      <h1>一页直达双科期末冲刺</h1>
+      <p>把英语口语 30 秒速刷和 C 语言全库模拟考试装进同一个网页，打开即练，进度自动保存在当前浏览器。</p>
+    </section>
 
-    <!-- 视图 2：朗读 50 篇精练 -->
-    <section id="view-read" class="view" aria-label="朗读 50 篇"></section>
+    <main class="cards" aria-label="科目入口">
+      <!-- 卡片 1：英语口语冲刺台 -->
+      <a class="subject-card english" href="./english/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">🎙️</div>
+          <span class="status-pill" id="eng-pill">待开始</span>
+        </div>
+        <div>
+          <h2>英语口语期末 30s 冲刺台</h2>
+          <p class="card-desc">50 朗读 · 60 翻译 · 30s 全真模拟，支持美音/英音朗读、断句标注与可选录音回放。</p>
+        </div>
+        <div class="feature-tags">
+          <span>50 篇朗读</span>
+          <span>60 句翻译</span>
+          <span>30s 倒计时</span>
+          <span>护眼深色</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="eng-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入冲刺 →</span>
+        </div>
+      </a>
 
-    <!-- 视图 3：翻译 60 句遮罩快刷 -->
-    <section id="view-trans" class="view" aria-label="翻译 60 句"></section>
+      <!-- 卡片 2：C 语言模拟考试 -->
+      <a class="subject-card cexam" href="./c-exam/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">💻</div>
+          <span class="status-pill" id="c-pill">367 题全库</span>
+        </div>
+        <div>
+          <h2>C 语言程序设计模拟考试</h2>
+          <p class="card-desc">367 题全库 · 10 抽 8 满分 · 2 小时限时 / 自由练习 · 浏览器内真 C 编译判题。</p>
+        </div>
+        <div class="feature-tags">
+          <span>低/中/高筛选</span>
+          <span>多样例复制</span>
+          <span>自由练习</span>
+          <span>成绩单下载</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="c-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入考场 →</span>
+        </div>
+      </a>
+    </main>
 
-    <!-- 视图 4：30 秒全真模拟考场 -->
-    <section id="view-mock" class="view" aria-label="30秒全真模拟考场"></section>
-  </main>
-
-  <!-- 手机端底部固定导航栏（宽度 <= 760px 时展示） -->
-  <nav class="mobile-nav" aria-label="移动端底部导航">
-    <button type="button" class="mnav-tab is-active" data-tab="overview">
-      <span class="mnav-icon">🏠</span>
-      <span>总览</span>
-    </button>
-    <button type="button" class="mnav-tab" data-tab="read">
-      <span class="mnav-icon">🎙️</span>
-      <span>朗读</span>
-    </button>
-    <button type="button" class="mnav-tab" data-tab="trans">
-      <span class="mnav-icon">⚡</span>
-      <span>翻译</span>
-    </button>
-    <button type="button" class="mnav-tab" data-tab="mock">
-      <span class="mnav-icon">🎯</span>
-      <span>模拟</span>
-    </button>
-  </nav>
-
-  <!-- 题号网格快速跳转抽屉/弹窗 -->
-  <div class="modal-backdrop" id="gridModal" hidden>
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="gridModalTitle">
-      <div class="modal-head">
-        <h3 id="gridModalTitle">题号快速跳转</h3>
-        <button type="button" class="icon-btn" id="gridModalCloseBtn" aria-label="关闭弹窗">✕</button>
+    <section class="info-bar" aria-label="站点说明">
+      <div class="info-item">
+        <strong>本地隐私保存</strong>
+        两科答题记录、草稿与题库筛选仅保存在当前浏览器的 localStorage，不上传服务器。
       </div>
-      <div class="grid-legend">
-        <span><i class="dot dot-ok"></i>已掌握</span>
-        <span><i class="dot dot-wrong"></i>易卡壳</span>
-        <span><i class="dot dot-none"></i>未练</span>
-        <span id="gridLongLegend"><i class="dot dot-long"></i>≥69词预警</span>
+      <div class="info-item">
+        <strong>随时无缝切换</strong>
+        英语口语与 C 语言顶部均配有快捷切换按钮，复习间歇可一秒直达另一科。
       </div>
-      <div class="number-grid" id="gridModalBody"></div>
-    </div>
+      <div class="info-item">
+        <strong>按需懒加载</strong>
+        367 道 C 语言题面与测试点均在打开/提交时按需加载，首屏轻快不卡顿。
+      </div>
+    </section>
+
+    <footer class="footer">
+      期末备考双科总站 · 纯静态构建
+    </footer>
   </div>
 
-  <!-- 轻量 Toast 通知条 -->
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script>
+    (function () {
+      "use strict";
 
-  <!-- 隐藏的文件选择框，用于导入进度 JSON -->
-  <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+      // ---------------------- 主题切换（与英语站点视觉保持一致） ----------------------
+      const THEME_KEY = "portal_theme";
+      const themeBtn = document.getElementById("portalThemeBtn");
 
-  <!-- 先加载由 build_site.py 生成的增强题库，再加载应用主逻辑 -->
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
+      function applyTheme(theme) {
+        const dark = theme === "dark";
+        if (dark) document.documentElement.setAttribute("data-theme", "dark");
+        else document.documentElement.removeAttribute("data-theme");
+        themeBtn.textContent = dark ? "☀️" : "🌙";
+        themeBtn.setAttribute("title", dark ? "切换为浅色模式" : "切换为深色模式");
+      }
+
+      // 优先读取手动选择，否则跟随系统深浅色偏好
+      let initialTheme = "light";
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === "dark" || saved === "light") {
+          initialTheme = saved;
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          initialTheme = "dark";
+        }
+      } catch (e) {}
+      applyTheme(initialTheme);
+
+      themeBtn.addEventListener("click", function () {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        applyTheme(next);
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      });
+
+      // ---------------------- 安全读取英语口语本地进度 ----------------------
+      function loadEnglishStats() {
+        const pill = document.getElementById("eng-pill");
+        const note = document.getElementById("eng-stat");
+        try {
+          const raw = localStorage.getItem("oral_sprint_v1");
+          if (!raw) {
+            note.textContent = "尚无记录，点击开始首轮打卡";
+            return;
+          }
+          const data = JSON.parse(raw);
+          const readOk = data.readStatus
+            ? Object.values(data.readStatus).filter((v) => v === "ok").length
+            : 0;
+          const transOk = data.transStatus
+            ? Object.values(data.transStatus).filter((v) => v === "ok").length
+            : 0;
+          const totalOk = readOk + transOk;
+          pill.textContent = "已掌握 " + totalOk + "/110";
+          if (totalOk > 0) pill.classList.add("has-progress");
+          const best = data.stats && data.stats.mockBestScore != null
+            ? " · 最高模拟 " + data.stats.mockBestScore + " 分"
+            : "";
+          note.textContent = "朗读 " + readOk + "/50 · 翻译 " + transOk + "/60" + best;
+        } catch (e) {
+          note.textContent = "点击进入英语口语 30s 冲刺台";
+        }
+      }
+
+      // ---------------------- 安全读取 C 语言本地进度与题库总数 ----------------------
+      function loadCExamStats(totalBankCount) {
+        const pill = document.getElementById("c-pill");
+        const note = document.getElementById("c-stat");
+        const total = totalBankCount || 367;
+        try {
+          let excludedCount = 0;
+          const rawEx = localStorage.getItem("cexam_cloud_excluded_ids");
+          if (rawEx) {
+            const arr = JSON.parse(rawEx);
+            if (Array.isArray(arr)) excludedCount = arr.length;
+          }
+          const enabled = Math.max(0, total - excludedCount);
+
+          const rawSess = localStorage.getItem("cexam_cloud_session");
+          const rounds = parseInt(localStorage.getItem("cexam_cloud_round_no") || "0", 10) || 0;
+          if (!rawSess) {
+            pill.textContent = "启用 " + enabled + "/" + total + " 题";
+            note.textContent = rounds > 0
+              ? "累计完成 " + rounds + " 次，点击继续刷题"
+              : "尚无记录，支持随机 10 题或全库自由练";
+            return;
+          }
+          const sess = JSON.parse(rawSess);
+          const pids = Array.isArray(sess.problem_ids) ? sess.problem_ids : [];
+          const subs = sess.submissions && typeof sess.submissions === "object" ? sess.submissions : {};
+          const solved = pids.filter((id) => subs[String(id)] && subs[String(id)].verdict === "AC").length;
+
+          if (sess.phase === "running") {
+            pill.textContent = "进行中 " + solved + "/" + pids.length;
+            pill.classList.add("has-progress");
+            note.textContent = (sess.mode === "practice" ? "自由练习" : "模拟考试") + "尚未交卷，点击继续作答";
+          } else if (sess.phase === "finished") {
+            const label = sess.mode === "practice"
+              ? "上次练习 " + solved + "/" + pids.length + " 题"
+              : "上次得分 " + (sess.score != null ? sess.score : 0) + " 分（" + (sess.grade || "-") + "）";
+            pill.textContent = label;
+            pill.classList.add("has-progress");
+            note.textContent = "已启用 " + enabled + "/" + total + " 题 · 累计 " + rounds + " 次";
+          } else {
+            pill.textContent = "启用 " + enabled + "/" + total + " 题";
+            note.textContent = "支持 10 抽 8 满分模拟考与自由练习";
+          }
+        } catch (e) {
+          pill.textContent = total + " 题全库";
+          note.textContent = "点击进入 C 语言模拟考试";
+        }
+      }
+
+      loadEnglishStats();
+      loadCExamStats(367);
+
+      // 轻量读取 bank_index.json 更新真实总题数（失败时保持 367 回退值）
+      if (window.fetch) {
+        fetch("./c-exam/data/bank_index.json")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && data.stats && typeof data.stats.total === "number") {
+              loadCExamStats(data.stats.total);
+            }
+          })
+          .catch(() => {});
+      }
+    })();
+  </script>
 </body>
 </html>

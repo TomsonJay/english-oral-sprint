@@ -1,0 +1,1 @@
+[{"input":"5\n","output":"83<=m<=226\n"},{"input":"1\n","output":"2<=m<=3\n"},{"input":"2\n","output":"4<=m<=10\n"},{"input":"3\n","output":"11<=m<=30\n"},{"input":"4\n","output":"31<=m<=82\n"},{"input":"6\n","output":"227<=m<=615\n"},{"input":"7\n","output":"616<=m<=1673\n"},{"input":"8\n","output":"1674<=m<=4549\n"}]

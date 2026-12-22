@@ -1,0 +1,1 @@
+{"id":1,"title":"判断答案-分支结构","difficulty":"低","phase_label":"第1期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>键盘输入2个整数，相加，再输入答案，如果正确，显示“right”，否则显示“error”。</p>","input_desc":"输入2个整数和1个答案。","output_desc":"输出”right”或”error”。","samples":[{"input":"1,2\n3","output":"right\r\n"}],"hint":"","test_count":10}

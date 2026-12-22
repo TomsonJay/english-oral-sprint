@@ -1,0 +1,1 @@
+{"id":59,"title":"字符串逆序","difficulty":"低","phase_label":"第2期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>输入一个字符串，将其按照相反顺序存入同一个数组，并输出</p>","input_desc":"一个字符串","output_desc":"输入字符串的逆序输出","samples":[{"input":"abcd","output":"dcba\r\n"}],"hint":"","test_count":10}

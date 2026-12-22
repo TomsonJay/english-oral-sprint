@@ -1,0 +1,1 @@
+[{"input":"23332","output":"yes\n"},{"input":"10001\n","output":"yes\n"},{"input":"99999\n","output":"yes\n"},{"input":"12321\n","output":"yes\n"},{"input":"12345\n","output":"no\n"},{"input":"12341\n","output":"no\n"},{"input":"12322\n","output":"no\n"},{"input":"50005\n","output":"yes\n"},{"input":"10010\n","output":"no\n"},{"input":"90809\n","output":"yes\n"}]

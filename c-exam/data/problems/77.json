@@ -1,0 +1,1 @@
+{"id":77,"title":"质因数分解（综合）","difficulty":"中","phase_label":"第2期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>输入一个正整数，将它分解为质因数（质数即素数）。例如，输入90，输出90=2*3*3*5。</p>","input_desc":"90","output_desc":"90=2*3*3*5","samples":[{"input":"20","output":"20=2*2*5\r\n"}],"hint":"","test_count":10}

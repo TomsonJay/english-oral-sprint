@@ -1,0 +1,1 @@
+[{"input":"0\n","output":"0.00\r\n"},{"input":"5\n","output":"6.67\r\n"},{"input":"10\n","output":"13.33\r\n"},{"input":"15\n","output":"20.00\r\n"},{"input":"20\n","output":"39.50\r\n"},{"input":"25\n","output":"52.00\r\n"},{"input":"30\n","output":"64.50\r\n"},{"input":"50\n","output":"114.50\r\n"},{"input":"100\n","output":"239.50\r\n"},{"input":"7\n","output":"9.33\r\n"}]

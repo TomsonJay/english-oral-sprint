@@ -1,0 +1,1 @@
+[{"input":"A\nAscADef","output":"scDef\n"},{"input":"a\naaaa\n","output":"\n"},{"input":"x\nhelloWorld\n","output":"helloWorld\n"},{"input":"0\n1020304050\n","output":"12345\n"},{"input":"Z\nZZZabcZZZdefZZZ\n","output":"abcdef\n"},{"input":"b\nAbCdEfG\n","output":"ACdEfG\n"},{"input":"!\n!a!b!c!d!\n","output":"abcd\n"}]

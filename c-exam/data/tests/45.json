@@ -1,0 +1,1 @@
+[{"input":"2000\n","output":"Yes\r\n"},{"input":"2004\n","output":"Yes\r\n"},{"input":"1900\n","output":"No\r\n"},{"input":"2023\n","output":"No\r\n"},{"input":"2024\n","output":"Yes\r\n"},{"input":"2100\n","output":"No\r\n"},{"input":"2400\n","output":"Yes\r\n"},{"input":"1999\n","output":"No\r\n"},{"input":"1600\n","output":"Yes\r\n"},{"input":"2026\n","output":"No\r\n"}]

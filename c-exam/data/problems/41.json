@@ -1,0 +1,1 @@
+{"id":41,"title":"大写字母转换成小写字母（数据类型）","difficulty":"低","phase_label":"第1期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>输入一个大写英文字母，输出相应的小写字母。</p>","input_desc":"包含多组测试数据，直到读至输入文件末尾为止。\n每组测试数据包括一行：一个大写字母。","output_desc":"每组测试数据输出一行，为对应的小写字母，行末无空格。","samples":[{"input":"G","output":"g\r\n"}],"hint":"","test_count":10}

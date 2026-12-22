@@ -1,0 +1,1 @@
+[{"input":"90\n","output":"A\n"},{"input":"100\n","output":"A\n"},{"input":"89\n","output":"B\n"},{"input":"80\n","output":"B\n"},{"input":"79\n","output":"C\n"},{"input":"70\n","output":"C\n"},{"input":"69\n","output":"D\n"},{"input":"60\n","output":"D\n"},{"input":"59\n","output":"E\n"},{"input":"0\n","output":"E\n"}]

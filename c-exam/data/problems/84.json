@@ -1,0 +1,1 @@
+{"id":84,"title":"C语言程序设计教程（第三版）课后习题8.7","difficulty":"低","phase_label":"第3期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>写一函数，将两个字符串中的元音字母复制到另一个字符串，然后输出。</p>","input_desc":"一行字符串(不超过100个字符)","output_desc":"顺序输出其中的元音字母（aeiou，只要小写）","samples":[{"input":"abcde","output":"ae\r\n"}],"hint":"","test_count":10}

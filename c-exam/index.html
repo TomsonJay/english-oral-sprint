@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C 语言模拟考试 · 云端练习台</title>
+<link rel="icon" type="image/x-icon" href="./favicon.ico">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./vendor/codemirror/codemirror.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <!-- 跨科目快捷切换导航 -->
+      <nav class="site-links" aria-label="站点导航">
+        <a class="site-link" href="../index.html">← 总站</a>
+        <a class="site-link" href="../english/index.html">🎙️ 英语口语</a>
+      </nav>
+      <div class="brand">
+        <span class="logo">C</span>
+        <span id="exam-title" class="title">C 语言模拟考试</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div id="full-score-cue" class="full-score-cue hidden" role="status">已达满分，可随时交卷</div>
+      <div id="progress-box" class="progress-box hidden">
+        <span class="pill"><b id="prog-submitted">0</b>/<span id="prog-total">-</span> 已提交 · 通过 <b id="prog-solved">0</b></span>
+      </div>
+      <div id="timer-box" class="timer hidden">
+        <span class="timer-label">剩余时间</span>
+        <span id="timer" class="timer-value">--:--:--</span>
+      </div>
+      <button id="btn-finish" type="button" class="btn btn-ghost hidden">提前交卷</button>
+    </div>
+  </header>
+
+  <!-- ================= 开始页 ================= -->
+  <section id="view-start" class="view">
+    <div class="start-card">
+      <div class="start-head">
+        <div>
+          <h1 id="start-title">C 语言模拟考试</h1>
+          <p class="subtitle" id="start-subtitle">限时作答 · 纯黑盒评测 · 自动评分与评级</p>
+        </div>
+        <span class="cloud-chip" title="纯前端静态托管，进度自动保存在当前浏览器">纯静态版</span>
+      </div>
+
+      <!-- 模式切换：模拟考试 / 自由练习 -->
+      <div class="mode-switch" role="radiogroup" aria-label="选择模式">
+        <button type="button" class="mode-btn active" data-mode="exam" role="radio" aria-checked="true">
+          <strong>📝 模拟考试模式</strong>
+          <span>随机抽 10 题 · 8 题满分（100 分）· 120 分钟</span>
+        </button>
+        <button type="button" class="mode-btn" data-mode="practice" role="radio" aria-checked="false">
+          <strong>🛠️ 自由练习模式</strong>
+          <span>按勾选范围全出 · 不限时 · 不评等级</span>
+        </button>
+      </div>
+
+      <!-- 编译器加载 / 状态横幅（首次加载 WASM 编译器时展示进度条） -->
+      <div id="compiler-banner-start" class="compiler-banner" role="status" aria-live="polite">
+        <div class="cb-head">
+          <span id="cb-start-badge" class="cb-badge cb-stub">待接入</span>
+          <strong id="cb-start-title">浏览器端 C 编译器状态</strong>
+          <span id="cb-start-pct" class="cb-pct"></span>
+          <button id="btn-retry-compiler" type="button" class="btn btn-mini hidden">重试加载</button>
+        </div>
+        <div id="cb-start-bar" class="cb-progress hidden" aria-hidden="true">
+          <div id="cb-start-fill" class="cb-progress-fill"></div>
+        </div>
+        <p id="cb-start-msg" class="cb-msg">首次使用需加载浏览器端 C 编译器，加载后自动缓存，之后秒开</p>
+      </div>
+
+      <div class="rules">
+        <div class="rule-item">
+          <span class="rule-num">1</span>
+          <div><b>题量</b><span id="rule-count">10 道编程题</span><span id="rule-count-note">（从已启用题库随机抽取，不足时全抽）</span></div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">2</span>
+          <div><b>时长</b><span id="rule-duration">120 分钟</span><span id="rule-duration-note">，时间到自动结算</span></div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">3</span>
+          <div><b>提交</b>可反复提交，每次立刻给出结果；纯黑盒 I/O 判题，不限制实现方式</div>
+        </div>
+        <div class="rule-item" id="rule-finish-item">
+          <span class="rule-num">4</span>
+          <div><b>交卷</b><span id="rule-finish-text">考试期间随时可点击右上角「提前交卷」；达到满分题数后会提示可随时交卷</span></div>
+        </div>
+        <div class="rule-item" id="rule-grade-item">
+          <span class="rule-num">5</span>
+          <div><b>评分</b><span id="rule-grade">答对 8 题即得 100 分满分；答对 8 题及以上 A（优秀·满分），答对 6–7 题 B（良好），答对 5 题 C（合格），答对 4 题及以下 D（不合格）</span></div>
+        </div>
+      </div>
+
+      <!-- 题池状态摘要与自定义筛选入口 -->
+      <div class="bank-summary-box">
+        <div class="bank-summary-text">
+          <span class="bank-summary-label">当前题池</span>
+          <strong id="bank-summary">正在加载题库统计…</strong>
+        </div>
+        <button id="btn-open-bank" type="button" class="btn btn-outline">自定义考试题库 / 难度筛选</button>
+      </div>
+
+      <div class="start-form">
+        <label for="student-name">姓名（可留空）</label>
+        <input id="student-name" type="text" maxlength="20" placeholder="输入你的姓名，用于成绩单">
+        <button id="btn-start" type="button" class="btn btn-primary btn-lg">开始考试</button>
+      </div>
+      <p class="hint" id="start-hint">进度与自定义题库筛选自动保存在当前浏览器本地，刷新不丢失。</p>
+    </div>
+  </section>
+
+  <!-- ================= 考试 / 练习页 ================= -->
+  <section id="view-exam" class="view hidden">
+    <!-- 紧凑型编译器状态提示条（加载中 / 出错 / 占位模式时显示） -->
+    <div id="compiler-banner-exam" class="compiler-strip hidden" role="status" aria-live="polite">
+      <span id="cb-exam-badge" class="cb-badge cb-stub">待接入</span>
+      <span id="cb-exam-msg" class="cb-strip-msg">首次使用需加载浏览器端 C 编译器，加载后自动缓存，之后秒开</span>
+      <div id="cb-exam-bar" class="cb-strip-progress hidden" aria-hidden="true">
+        <div id="cb-exam-fill" class="cb-progress-fill"></div>
+      </div>
+      <span id="cb-exam-pct" class="cb-pct"></span>
+      <button id="btn-retry-compiler-exam" type="button" class="btn btn-mini hidden">重试</button>
+    </div>
+
+    <div class="exam-body">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span>题目列表</span>
+          <span id="sidebar-count" class="sidebar-count">0 题</span>
+        </div>
+        <div id="problem-nav" class="problem-nav"></div>
+        <div class="sidebar-foot">
+          <div class="legend"><i class="dot dot-todo"></i>未提交</div>
+          <div class="legend"><i class="dot dot-ac"></i>正确</div>
+          <div class="legend"><i class="dot dot-fail"></i>错误</div>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <div class="statement-pane" id="statement-pane">
+          <div class="oj-head">
+            <h2 id="stmt-title">题目</h2>
+            <div class="oj-meta">
+              <span id="stmt-diff-wrap">难度: <span id="stmt-diff" class="diff-badge diff-mid">中</span></span>
+              <span id="stmt-phase-wrap">来源: <b id="stmt-phase">-</b></span>
+              <span>时间限制: <b id="stmt-time">1 Sec</b></span>
+              <span>内存限制: <b id="stmt-mem">128 MB</b></span>
+            </div>
+          </div>
+          <div class="oj-section"><h3>题目描述</h3><div id="stmt-desc" class="oj-body"></div></div>
+          <div class="oj-section"><h3>输入</h3><div id="stmt-input" class="oj-body"></div></div>
+          <div class="oj-section"><h3>输出</h3><div id="stmt-output" class="oj-body"></div></div>
+          <!-- 多组样例容器（支持任意数量样例及一键复制） -->
+          <div id="stmt-samples"></div>
+          <div class="oj-section hidden" id="hint-section"><h3>提示</h3><div id="stmt-hint" class="oj-body"></div></div>
+        </div>
+
+        <div class="editor-pane">
+          <div class="tabs">
+            <button type="button" class="tab active" data-tab="code">代码</button>
+            <button type="button" class="tab" data-tab="log">提交记录 <span id="log-count" class="tab-count">0</span></button>
+            <div class="tab-actions">
+              <button id="btn-reset-code" type="button" class="btn btn-mini">重置代码</button>
+              <button id="btn-submit" type="button" class="btn btn-primary">提交评测</button>
+            </div>
+          </div>
+
+          <div id="pane-code" class="pane">
+            <div class="editor-bar">
+              <span class="lang">C</span><span class="file">main.c</span>
+              <span class="tip">Ctrl+Enter 提交 · Ctrl+S 保存草稿</span>
+            </div>
+            <div id="editor-host" class="editor-host"></div>
+            <div id="verdict-bar" class="verdict-bar hidden"></div>
+          </div>
+
+          <div id="pane-log" class="pane hidden">
+            <div class="log-wrap">
+              <table class="oj-table">
+                <thead>
+                  <tr>
+                    <th>运行编号</th><th>用户</th><th>问题</th><th>结果</th>
+                    <th>内存</th><th>耗时</th><th>语言</th><th>代码长度</th><th>提交时间</th>
+                  </tr>
+                </thead>
+                <tbody id="log-body"></tbody>
+              </table>
+              <div id="log-empty" class="log-empty">还没有提交记录</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 结算页 ================= -->
+  <section id="view-result" class="view hidden">
+    <div class="result-card">
+      <div class="result-head">
+        <div id="grade-badge" class="grade-badge">A</div>
+        <div class="result-title">
+          <h1 id="result-heading">考试结束</h1>
+          <p id="result-sub"></p>
+        </div>
+      </div>
+
+      <div class="result-stats" id="result-stats">
+        <div class="stat" id="stat-score-box"><span id="stat-score">0</span><label>得分（百分制）</label></div>
+        <div class="stat"><span id="stat-solved">0</span><label>答对题数</label></div>
+        <div class="stat"><span id="stat-total">-</span><label>总题数</label></div>
+        <div class="stat"><span id="stat-used">00:00:00</span><label>用时</label></div>
+      </div>
+
+      <div class="table-wrapper" tabindex="0" role="region" aria-label="答题明细">
+        <table class="result-table">
+          <thead><tr><th>题号</th><th>题目</th><th>难度</th><th>来源</th><th>状态</th><th>提交次数</th></tr></thead>
+          <tbody id="result-rows"></tbody>
+        </table>
+      </div>
+
+      <p class="save-note" id="save-note"></p>
+
+      <div class="result-actions">
+        <button id="btn-download-txt" type="button" class="btn btn-primary">下载成绩单（.txt）</button>
+        <button id="btn-print" type="button" class="btn btn-ghost">打印成绩单</button>
+        <button id="btn-again" type="button" class="btn btn-ghost">重新开始</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ================= 自定义题库 / 难度筛选弹窗（原生 dialog） ================= -->
+<dialog id="bank-dialog" class="bank-dialog" closedby="any" aria-labelledby="bank-dialog-title">
+  <div class="dialog-shell">
+    <header class="dialog-head">
+      <div>
+        <h2 id="bank-dialog-title">自定义考试题库 / 难度筛选</h2>
+        <p id="bank-dialog-stats" class="dialog-stats">加载中…</p>
+      </div>
+      <button id="btn-close-bank" type="button" class="icon-close" aria-label="关闭">&times;</button>
+    </header>
+
+    <div class="dialog-filters">
+      <input id="bank-search" type="search" placeholder="搜索题号或标题…" aria-label="搜索题号或标题">
+      <div class="diff-pills" role="group" aria-label="按难度筛选">
+        <button type="button" class="pill-btn active" data-diff="全部" aria-pressed="true">全部</button>
+        <button type="button" class="pill-btn" data-diff="低" aria-pressed="false">低</button>
+        <button type="button" class="pill-btn" data-diff="中" aria-pressed="false">中</button>
+        <button type="button" class="pill-btn" data-diff="高" aria-pressed="false">高</button>
+      </div>
+      <select id="bank-phase" aria-label="按来源或期次筛选">
+        <option value="全部">全部来源 / 期次</option>
+      </select>
+      <select id="bank-status-filter" aria-label="按启用状态筛选">
+        <option value="全部">全部状态</option>
+        <option value="enabled">考（已启用）</option>
+        <option value="excluded">不考（已排除）</option>
+      </select>
+    </div>
+
+    <div class="dialog-bulk">
+      <button type="button" class="btn btn-mini" data-bulk="select-filtered">全选当前筛选</button>
+      <button type="button" class="btn btn-mini" data-bulk="unselect-filtered">取消当前筛选</button>
+      <button type="button" class="btn btn-mini" data-bulk="enable-all">全部启用</button>
+      <button type="button" class="btn btn-mini" data-bulk="only-low-mid">仅考低+中</button>
+      <button type="button" class="btn btn-mini" data-bulk="only-mid-high">仅考中+高</button>
+      <button type="button" class="btn btn-mini" data-bulk="only-high">仅考高难度</button>
+      <span id="bank-filtered-count" class="filtered-count">显示 0 题</span>
+    </div>
+
+    <div class="table-wrapper bank-table-wrap" tabindex="0" role="region" aria-label="题库列表">
+      <table class="bank-table">
+        <thead>
+          <tr>
+            <th class="col-check">考试</th>
+            <th class="col-id">题号</th>
+            <th>题目</th>
+            <th class="col-diff">难度</th>
+            <th class="col-phase">来源 / 期次</th>
+            <th class="col-status">状态</th>
+          </tr>
+        </thead>
+        <tbody id="bank-tbody"></tbody>
+      </table>
+      <div id="bank-empty" class="log-empty hidden">没有符合当前筛选条件的题目</div>
+    </div>
+
+    <footer class="dialog-foot">
+      <span id="bank-dirty-note" class="dirty-note"></span>
+      <div class="dialog-actions">
+        <button id="btn-cancel-bank" type="button" class="btn">取消</button>
+        <button id="btn-save-bank" type="button" class="btn btn-primary">保存筛选设置</button>
+      </div>
+    </footer>
+  </div>
+</dialog>
+
+<!-- 无障碍状态播报区（用于复制按钮等轻量提示） -->
+<div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="./vendor/codemirror/codemirror.js"></script>
+<script src="./vendor/codemirror/clike.js"></script>
+<script src="./vendor/codemirror/closebrackets.js"></script>
+<script src="./vendor/codemirror/matchbrackets.js"></script>
+<script src="./vendor/codemirror/active-line.js"></script>
+<script type="module" src="./judge-client.js"></script>
+<script defer src="./app.js"></script>
+</body>
+</html>

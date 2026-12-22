@@ -1,0 +1,1 @@
+{"id":272,"title":"C语言程序设计教程（第三版）课后习题7.3","difficulty":"低","phase_label":"iSTEP C语言题单","source":"iSTEP","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":64,"description_html":"<p>求一个3×3矩阵对角线元素之和。<br /></p>","input_desc":"<p>矩阵<br /></p>","output_desc":"<p>主对角线 副对角线 元素和<br /></p>","samples":[{"input":"1 2 3\n1 1 1\n3 2 1","output":"3 7"}],"hint":"","test_count":8}

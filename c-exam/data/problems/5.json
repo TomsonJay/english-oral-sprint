@@ -1,0 +1,1 @@
+{"id":5,"title":"字符过滤与进制转换（数组）[易]","difficulty":"低","phase_label":"第1期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>输入一个以回车符结束的字符串（少于80个字符），过滤去所有的非十六进制字符后，组成一个新字符串（十六进制形式），然后将其转换为十进制数后输出。</p>","input_desc":"123ywd","output_desc":"4669","samples":[{"input":"5h7s","output":"87\r\n"}],"hint":"","test_count":10}

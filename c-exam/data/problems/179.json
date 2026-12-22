@@ -1,0 +1,1 @@
+{"id":179,"title":"C语言程序设计教程（第三版）课后习题8.5","difficulty":"低","phase_label":"第10期(15周)","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>写一函数，使输入的一个字符串按反序存放，在主函数中输入输出反序后的字符串。</p>","input_desc":"一行字符","output_desc":"逆序后的字符串","samples":[{"input":"123456abcdef","output":"fedcba654321"}],"hint":"","test_count":10}

@@ -1,0 +1,1 @@
+{"id":309,"title":"汉诺塔（栈和队列）","difficulty":"低","phase_label":"iSTEP C语言题单","source":"iSTEP","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>1.有三根杆子A,B,C。A杆上有若干碟子</p><p>2.每次移动一块碟子,小的只能叠在大的上面</p><p>3.把所有碟子从A杆全部移到C杆上</p>","input_desc":"<p>3</p>","output_desc":"<p>7</p>","samples":[{"input":"4","output":"15"}],"hint":"","test_count":9}

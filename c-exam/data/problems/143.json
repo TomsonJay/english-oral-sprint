@@ -1,0 +1,1 @@
+{"id":143,"title":"C语言程序设计教程（第三版）课后习题9.2","difficulty":"低","phase_label":"第7期","source":"D:\\题库","judge_mode":"standard","time_limit_ms":1000,"memory_limit_mb":128,"description_html":"<p>输入两个整数，求他们相除的余数。用带参的宏来实现，编程序。</p>","input_desc":"a b两个数","output_desc":"a/b的余数","samples":[{"input":"3 2","output":"1\r\n"}],"hint":"","test_count":10}
