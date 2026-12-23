@@ -592,70 +592,177 @@
       .toLowerCase();
     // 去掉常见的 "+∞" 前导加号
     if (s === "+inf") s = "inf";
-    // 兼容用户写 "\pi"、"\\frac{a}{b}" 这种简写
-    s = s.replace(/\\pi/g, "pi").replace(/\\infty/g, "inf").replace(/\\ln/g, "ln")
+    // 兼容用户写 "\pi"、"\\frac{a}{b}"、"e^{2x}" 等常见简写
+    s = s
+      .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "(($1)/($2))")
+      .replace(/\{([^{}]+)\}/g, "($1)")
+      .replace(/\\pi/g, "pi").replace(/\\infty/g, "inf").replace(/\\ln/g, "ln")
       .replace(/\\sin/g, "sin").replace(/\\cos/g, "cos").replace(/\\tan/g, "tan")
       .replace(/\\cdot/g, "*").replace(/\\times/g, "*").replace(/\\left|\\right/g, "");
     return s;
   }
 
-  // 检测并剥离不定积分末尾的 "+c" / "+C" 常数项
+  // 检测并剥离不定积分末尾的 "+c" 或开头的 "c+" 常数项
   function stripTrailingC(norm) {
-    const m = norm.match(/^(.*)\+c$/);
-    if (m && m[1].length > 0) return { hasC: true, body: m[1] };
+    const mTail = norm.match(/^(.*)\+c$/);
+    if (mTail && mTail[1].length > 0) return { hasC: true, body: mTail[1] };
+    const mHead = norm.match(/^c\+(.*)$/);
+    if (mHead && mHead[1].length > 0) return { hasC: true, body: mHead[1] };
     return { hasC: false, body: norm };
   }
 
-  // 白名单安全数值求值：把 "2pi", "ln2", "e^2", "sqrt(3)/2" 等转成受控 JS 算式
-  function safeEvalNumeric(norm) {
+  // 通用安全表达式求值（allowX=true 时把未知数 x 代入给定实数，支持 |...| 绝对值及一元负号幂）
+  function compileSafeExpr(norm, allowX) {
     if (!norm) return null;
-    // 仅允许纯数学字符集合，绝对拒绝任何危险标识符或语句
-    if (!/^[0-9+\-*/^().a-z]+$/.test(norm)) return null;
-    // 若包含 x/y/t/c/k 等未知变量符号则不能当纯数值求值
+    // 仅允许纯数学字符集合（allowX 时允许竖线用于绝对值）
+    const allowedChars = allowX ? /^[0-9+\-*/^().a-z|]+$/ : /^[0-9+\-*/^().a-z]+$/;
+    if (!allowedChars.test(norm)) return null;
     let expr = norm;
-    // 处理无括号的常见写法，如 ln2 -> ln(2), sqrt2 -> sqrt(2), e^2 保持
-    expr = expr.replace(/(sqrt|ln|log|exp|sin|cos|tan|abs)(\d+(?:\.\d+)?)(?![a-z0-9])/g, "$1($2)");
-    // 校验所有英文单词均在严格白名单内（必须在插入括号后的 JS 关键字前校验）
+    // 将成对绝对值 |...| 替换为 abs(...)
+    if (allowX && expr.includes("|")) {
+      expr = expr.replace(/\|([^|]+)\|/g, "abs($1)");
+      if (expr.includes("|")) return null;
+    }
+    // 处理无括号的常见写法，如 ln2 -> ln(2), sin3x -> sin(3x), e^2x 保持
+    expr = expr.replace(/(sqrt|ln|log|exp|sin|cos|tan|abs)(\d+(?:\.\d+)?x?)(?![a-z0-9])/g, "$1($2)");
+    if (allowX) {
+      expr = expr.replace(/(sqrt|ln|log|exp|sin|cos|tan|abs)(x)(?![a-z0-9])/g, "$1($2)");
+      // 把 e^2x 这类紧跟数字与 x 的指数补全括号（仅匹配单字母 e 后接简单系数 x）
+      expr = expr.replace(/\be\^(-?\d+(?:\.\d+)?x)(?![0-9a-z(])/g, "e^($1)");
+    }
+    // 处理 "x" 与函数名连写如 "xsin(x)" -> "x*sin(x)"、"xe^(x)" -> "x*e^(x)"
+    if (allowX) {
+      expr = expr.replace(/x(pi|e|sqrt|ln|log|exp|sin|cos|tan|abs|\()/g, "x*$1");
+    }
+    // 校验所有英文单词均在严格白名单内
     const wordsCheck = expr.match(/[a-z]+/g) || [];
-    const allowedPre = new Set(["pi", "e", "sqrt", "ln", "log", "exp", "sin", "cos", "tan", "abs"]);
+    const allowedPre = allowX
+      ? new Set(["pi", "e", "x", "sqrt", "ln", "log", "exp", "sin", "cos", "tan", "abs"])
+      : new Set(["pi", "e", "sqrt", "ln", "log", "exp", "sin", "cos", "tan", "abs"]);
     for (const w of wordsCheck) {
       if (!allowedPre.has(w)) return null;
     }
-    // 处理 "2pi", "3e", "2sqrt(2)", "2(", ")2", ")(" 等隐式乘号
+    // 处理隐式乘号：如 2pi、3e、2x、2(、)(、)x
+    const varToken = allowX ? "x|pi|e|sqrt|ln|log|exp|sin|cos|tan|abs|\\(" : "pi|e|sqrt|ln|log|exp|sin|cos|tan|abs|\\(";
     expr = expr
-      .replace(/(\d)(pi|e|sqrt|ln|log|exp|sin|cos|tan|abs|\()/g, "$1*$2")
-      .replace(/(\))(pi|e|sqrt|ln|log|exp|sin|cos|tan|abs|\d|\()/g, "$1*$2")
+      .replace(new RegExp("(\\d)(" + varToken + ")", "g"), "$1*$2")
+      .replace(new RegExp("(\\))(" + (allowX ? "x|" : "") + "pi|e|sqrt|ln|log|exp|sin|cos|tan|abs|\\d|\\()", "g"), "$1*$2")
       .replace(/\b(pi)\s*(?=[0-9(a-z])/g, "$1*");
-    // 转换幂运算符 ^ 为 JS 的 **（函数名先加括号保护，避免 "exp" 里的 "e" 被误替换成 Math.E）
-    let jsExpr = expr
-      .replace(/\^/g, "**")
-      .replace(/\bpi\b/g, "(Math.PI)")
-      .replace(/\bsqrt\(/g, "__SQRT(")
-      .replace(/\bln\(/g, "__LN(")
-      .replace(/\blog\(/g, "__LOG(")
-      .replace(/\bexp\(/g, "__EXP(")
-      .replace(/\bsin\(/g, "__SIN(")
-      .replace(/\bcos\(/g, "__COS(")
-      .replace(/\btan\(/g, "__TAN(")
-      .replace(/\babs\(/g, "__ABS(")
-      .replace(/\be\b/g, "(Math.E)")
-      .replace(/__SQRT\(/g, "Math.sqrt(")
-      .replace(/__LN\(/g, "Math.log(")
-      .replace(/__LOG\(/g, "Math.log10(")
-      .replace(/__EXP\(/g, "Math.exp(")
-      .replace(/__SIN\(/g, "Math.sin(")
-      .replace(/__COS\(/g, "Math.cos(")
-      .replace(/__TAN\(/g, "Math.tan(")
-      .replace(/__ABS\(/g, "Math.abs(");
-    // 解决 JS 中 "-2**2" 语法错误：把一元负号底数的幂写成 -(2**2)
-    jsExpr = jsExpr.replace(/(^|[+\-*/(])-(\d+(?:\.\d+)?|\([0-9+\-*/().MathPIE]+\))\*\*/g, "$1-($2)**");
-    try {
-      const val = Function("\"use strict\"; return (" + jsExpr + ");")();
-      if (typeof val === "number" && Number.isFinite(val)) return val;
-      return null;
-    } catch (e) {
-      return null;
+    if (allowX) {
+      expr = expr.replace(/\bx(?=\d)/g, "x*");
     }
+
+    // 用小型递归下降解析器处理 ^、一元正负号与四则运算，彻底根治 JS 中 "-(2)**2" 语法错误
+    let i = 0;
+    const len = expr.length;
+    const eat = (ch) => { if (expr[i] === ch) { i++; return true; } return false; };
+    const parsePrimary = (xVal) => {
+      if (eat("(")) {
+        const v = parseAdd(xVal);
+        if (!eat(")")) throw new Error("unclosed paren");
+        return v;
+      }
+      // 读取标识符（函数名或常量/变量）
+      const mId = expr.slice(i).match(/^[a-z]+/);
+      if (mId) {
+        const id = mId[0];
+        i += id.length;
+        if (id === "pi") return Math.PI;
+        if (id === "e") return Math.E;
+        if (allowX && id === "x") return xVal;
+        if (!eat("(")) throw new Error("fn missing (");
+        const arg = parseAdd(xVal);
+        if (!eat(")")) throw new Error("fn missing )");
+        if (id === "sqrt") return Math.sqrt(arg);
+        if (id === "ln") return Math.log(arg);
+        if (id === "log") return Math.log10(arg);
+        if (id === "exp") return Math.exp(arg);
+        if (id === "sin") return Math.sin(arg);
+        if (id === "cos") return Math.cos(arg);
+        if (id === "tan") return Math.tan(arg);
+        if (id === "abs") return Math.abs(arg);
+        throw new Error("unknown id");
+      }
+      // 读取十进制数字
+      const mNum = expr.slice(i).match(/^(?:\d+\.?\d*|\.\d+)/);
+      if (mNum) {
+        i += mNum[0].length;
+        return Number(mNum[0]);
+      }
+      throw new Error("unexpected token");
+    };
+    const parsePower = (xVal) => {
+      const base = parsePrimary(xVal);
+      if (eat("^")) {
+        // 指数位允许一元正负号（如 e^-1），且 ^ 右结合
+        const exp = parseUnary(xVal);
+        return Math.pow(base, exp);
+      }
+      return base;
+    };
+    const parseUnary = (xVal) => {
+      if (eat("+")) return parseUnary(xVal);
+      // 数学惯例：-a^b 等价 -(a^b)，而非 (-a)^b
+      if (eat("-")) return -parseUnary(xVal);
+      return parsePower(xVal);
+    };
+    const parseMul = (xVal) => {
+      let left = parseUnary(xVal);
+      while (i < len) {
+        if (eat("*")) left *= parseUnary(xVal);
+        else if (eat("/")) left /= parseUnary(xVal);
+        else break;
+      }
+      return left;
+    };
+    const parseAdd = (xVal) => {
+      let left = parseMul(xVal);
+      while (i < len) {
+        if (eat("+")) left += parseMul(xVal);
+        else if (eat("-")) left -= parseMul(xVal);
+        else break;
+      }
+      return left;
+    };
+
+    return (xVal) => {
+      i = 0;
+      try {
+        const val = parseAdd(xVal);
+        if (i !== len || typeof val !== "number" || !Number.isFinite(val)) return null;
+        return val;
+      } catch (e) {
+        return null;
+      }
+    };
+  }
+
+  // 白名单安全数值求值：把 "2pi", "ln2", "-e^-1", "sqrt(3)/2" 等转成精确数值
+  function safeEvalNumeric(norm) {
+    const fn = compileSafeExpr(norm, false);
+    return fn ? fn(0) : null;
+  }
+
+  // 检测两个含 x 的不定积分原函数是否只差一个常数（多点安全数值采样）
+  function areAntiderivativesEquiv(userBody, accBody) {
+    const fu = compileSafeExpr(userBody, true);
+    const fa = compileSafeExpr(accBody, true);
+    if (!fu || !fa) return false;
+    const samplePts = [0.27, 0.43, 0.83, 1.19, 1.73];
+    const diffs = [];
+    let maxMag = 1;
+    for (const xv of samplePts) {
+      const uv = fu(xv);
+      const av = fa(xv);
+      if (uv === null || av === null) continue;
+      diffs.push(uv - av);
+      maxMag = Math.max(maxMag, Math.abs(uv), Math.abs(av));
+    }
+    if (diffs.length < 3) return false;
+    const minD = Math.min(...diffs);
+    const maxD = Math.max(...diffs);
+    // 所有采样点差值几乎相等（允许常数偏移为 0 或任意有限常数，但防止误判相差倍数或导数不同的式子）
+    return (maxD - minD) <= 1e-4 * maxMag && Math.abs(minD) <= 1e-4 * maxMag;
   }
 
   // 判分入口：返回 { ok: boolean, hint?: string }
@@ -667,19 +774,21 @@
     // 1. 直接匹配规范化等价答案集合
     if (accList.includes(userNorm)) return { ok: true };
 
-    // 2. 若题目是不定积分并要求 +C，检查是不是只漏了 +C
+    // 2. 若题目是不定积分并要求 +C，支持漏写 +C 提示以及等价变形数值采样核验
     if (meta && meta.requireC) {
       const uStrip = stripTrailingC(userNorm);
       for (const acc of accList) {
         const aStrip = stripTrailingC(acc);
-        if (uStrip.body === aStrip.body && !uStrip.hasC && aStrip.hasC) {
-          return { ok: false, hint: "主表达式正确，但不定积分漏写了任意常数 +C！" };
+        const bodyMatch = uStrip.body === aStrip.body || areAntiderivativesEquiv(uStrip.body, aStrip.body);
+        if (bodyMatch) {
+          if (uStrip.hasC) return { ok: true };
+          if (aStrip.hasC) return { ok: false, hint: "主表达式正确，但不定积分漏写了任意常数 +C！" };
         }
       }
       return { ok: false, hint: "" };
     }
 
-    // 3. 尝试安全数值等价判定（如 0.5 vs 1/2，pi/4 vs 0.785398，ln2 vs ln(2)）
+    // 3. 尝试安全数值等价判定（如 0.5 vs 1/2，pi/4 vs 0.785398，-e^-1 vs -1/e）
     const uVal = safeEvalNumeric(userNorm);
     if (uVal !== null) {
       for (const acc of accList) {

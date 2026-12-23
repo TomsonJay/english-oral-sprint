@@ -158,7 +158,7 @@ def main() -> int:
     writing = base["writing"] + EXTRA_WRITING
     assert len(writing) == 5
 
-    # 唯一 ID 检查
+    # 唯一 ID 及子题必填 id 字段检查（防止匹配/阅读/听力子题误写为 key 等字段导致无法作答）
     all_ids = (
         [x["id"] for x in listening]
         + [x["id"] for x in cloze_units]
@@ -167,6 +167,20 @@ def main() -> int:
         + [x["id"] for x in writing]
     )
     assert len(all_ids) == len(set(all_ids)), "存在重复模块 ID！"
+    sub_ids: list[str] = []
+    for blk in listening:
+        for q in blk["questions"]:
+            assert q.get("id"), f"听力子题缺少 id: {blk['id']}"
+            sub_ids.append(q["id"])
+    for r in reading:
+        for q in r["questions"]:
+            assert q.get("id"), f"阅读子题缺少 id: {r['id']}"
+            sub_ids.append(q["id"])
+    for m in matching:
+        for it in m["items"]:
+            assert it.get("id") and "key" not in it, f"匹配子题缺少 id 或误用 key: {m['id']} -> {it}"
+            sub_ids.append(it["id"])
+    assert len(sub_ids) == len(set(sub_ids)), "存在重复子题 ID！"
 
     payload = {
         "version": "2.0.0",

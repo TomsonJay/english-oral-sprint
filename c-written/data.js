@@ -630,7 +630,7 @@ window.C_WRITTEN_DATA = {
           "D": "当前剩余可写入的磁盘空间"
         },
         "answer": "B",
-        "explanation": "第 14 题 fseek(fp, 4L, SEEK_CUR) 会移到偏移 16；第 15 题 sizeof 返回无符号 size_t，直接写 -sizeof(...) 会溢出成超大数，应先强转为 -(long)sizeof(...)。"
+        "explanation": "fseek(fp, 0L, SEEK_END) 将文件位置指针移动到文件末尾（偏移量等于文件总字节数），紧接着调用 ftell(fp) 即可返回文件从开头到末尾的总字节数（即文件大小）。"
       },
       {
         "id": "fileio-s14",
@@ -648,7 +648,7 @@ window.C_WRITTEN_DATA = {
           "D": "fseek(fp, 4L, SEEK_CUR);"
         },
         "answer": "D",
-        "explanation": "第 14 题 fseek(fp, 4L, SEEK_CUR) 会移到偏移 16；第 15 题 sizeof 返回无符号 size_t，直接写 -sizeof(...) 会溢出成超大数，应先强转为 -(long)sizeof(...)。"
+        "explanation": "文件共 20 字节，当前偏移量为 12。A（从头移至 4）、B（12-8=4）、C（20-16=4）均正确；而 D 中 fseek(fp, 4L, SEEK_CUR) 会向后移动到偏移量 16，写法错误。"
       },
       {
         "id": "fileio-s15",
@@ -666,7 +666,7 @@ window.C_WRITTEN_DATA = {
           "D": "rewind(fp, -16);"
         },
         "answer": "B",
-        "explanation": "第 14 题 fseek(fp, 4L, SEEK_CUR) 会移到偏移 16；第 15 题 sizeof 返回无符号 size_t，直接写 -sizeof(...) 会溢出成超大数，应先强转为 -(long)sizeof(...)。"
+        "explanation": "sizeof 返回无符号 size_t 类型，直接写 -sizeof(struct Node) 会发生无符号下溢变成超大整数；应先强转为有符号 long 再取负，即 -(long)sizeof(struct Node)。rewind 只接受 1 个参数 fp。"
       },
       {
         "id": "fileio-s16",
@@ -1090,7 +1090,9 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "首地址",
               "地址",
-              "指针"
+              "指针",
+              "首元素地址",
+              "起始地址"
             ]
           },
           {
@@ -1118,7 +1120,9 @@ window.C_WRITTEN_DATA = {
             "answer": "n * sizeof(int)",
             "accepts": [
               "n * sizeof(int)",
-              "sizeof(int)*n"
+              "sizeof(int)*n",
+              "n * sizeof(*p)",
+              "sizeof(*p) * n"
             ]
           },
           {
@@ -1300,7 +1304,11 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "3L * sizeof(struct Student)",
               "3*sizeof(struct Student)",
-              "sizeof(struct Student) * 3"
+              "sizeof(struct Student) * 3",
+              "3L * (long)sizeof(struct Student)",
+              "3 * (long)sizeof(struct Student)",
+              "sizeof(struct Student) * 3L",
+              "(long)(3 * sizeof(struct Student))"
             ]
           },
           {
@@ -1308,8 +1316,7 @@ window.C_WRITTEN_DATA = {
             "answer": "-1L",
             "accepts": [
               "-1L",
-              "-1",
-              "EOF"
+              "-1"
             ]
           }
         ],
@@ -1345,7 +1352,8 @@ window.C_WRITTEN_DATA = {
             "index": 3,
             "answer": "NULL",
             "accepts": [
-              "NULL"
+              "NULL",
+              "0"
             ]
           }
         ],
@@ -1423,7 +1431,8 @@ window.C_WRITTEN_DATA = {
             "index": 1,
             "answer": "arr",
             "accepts": [
-              "arr"
+              "arr",
+              "&arr[0]"
             ]
           },
           {
@@ -1431,7 +1440,8 @@ window.C_WRITTEN_DATA = {
             "answer": "sizeof(double)",
             "accepts": [
               "sizeof(double)",
-              "sizeof(*arr)"
+              "sizeof(*arr)",
+              "sizeof(arr[0])"
             ]
           },
           {
@@ -1452,7 +1462,7 @@ window.C_WRITTEN_DATA = {
         "topic": "file",
         "difficulty": "mid",
         "source": "文件操作专项",
-        "stem": "在使用 \"r+\"、\"w+\"、\"a+\" 等可读写模式操作同一文件时，从写操作切换为读操作（或反之），中间必须插入 ______________、______________ 或 fflush 等定位/刷新函数，否则属于未定义行为。",
+        "stem": "在使用 \"r+\"、\"w+\"、\"a+\" 等可读写模式操作同一文件时，从写操作切换为读操作可用 ______________、______________ 或 fflush；从读操作切换为写操作则需插入定位函数（如 fseek/rewind/fsetpos），否则属于未定义行为。",
         "blanks": [
           {
             "index": 1,
@@ -1460,7 +1470,10 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "fseek",
               "rewind",
-              "fsetpos"
+              "fsetpos",
+              "fseek()",
+              "rewind()",
+              "fsetpos()"
             ]
           },
           {
@@ -1469,12 +1482,15 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "rewind",
               "fseek",
-              "fsetpos"
+              "fsetpos",
+              "fseek()",
+              "rewind()",
+              "fsetpos()"
             ]
           }
         ],
         "rawAnswer": "fseek ； rewind（两空顺序可互换）",
-        "explanation": "标准答案：fseek ； rewind（两空顺序可互换）"
+        "explanation": "按 C99 标准：写切读可用 fflush/fseek/rewind/fsetpos；读切写（未到 EOF）必须调用 fseek/rewind/fsetpos 等定位函数，对输入流调用 fflush 属于未定义行为。两空顺序可互换且不要填重复函数。"
       },
       {
         "id": "fileio-b6",
@@ -1515,7 +1531,9 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "x/10%10",
               "(x / 10) % 10",
-              "(x/10)%10"
+              "(x/10)%10",
+              "(x % 100) / 10",
+              "x % 100 / 10"
             ]
           },
           {
@@ -1538,21 +1556,23 @@ window.C_WRITTEN_DATA = {
         "topic": "io",
         "difficulty": "easy",
         "source": "高频错题扩充",
-        "stem": "若希望先读入整数 n 再跳过回车读入字符 ch，应写 scanf(\"%d __________\", &n, &ch);；若要整行读入 stdin 后去掉末尾可能存在的换行符，常用 str[strcspn(str, \"__________\")] = '\\0';。",
+        "stem": "若希望先读入整数 n 再跳过回车读入字符 ch，应写 scanf(\"%d__________\", &n, &ch);；若要整行读入 stdin 后去掉末尾可能存在的换行符，常用 str[strcspn(str, \"__________\")] = '\\0';。",
         "blanks": [
           {
             "index": 1,
             "answer": " %c",
             "accepts": [
-              "%c"
-            ]
+              " %c"
+            ],
+            "preserveSpace": true
           },
           {
             "index": 2,
             "answer": "\\r\\n",
             "accepts": [
               "\\n",
-              "\\r\\n"
+              "\\r\\n",
+              "\\n\\r"
             ]
           }
         ],
@@ -1574,7 +1594,11 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "(y%4==0&&y%100!=0)||(y%400==0)",
               "y%4==0&&y%100!=0||y%400==0",
-              "(y % 4 == 0 && y % 100 != 0) || y % 400 == 0"
+              "(y % 4 == 0 && y % 100 != 0) || y % 400 == 0",
+              "y%400==0||(y%4==0&&y%100!=0)",
+              "(y%400==0)||(y%4==0&&y%100!=0)",
+              "y%400==0||y%4==0&&y%100!=0",
+              "(y%100!=0&&y%4==0)||y%400==0"
             ]
           }
         ],
@@ -1604,6 +1628,7 @@ window.C_WRITTEN_DATA = {
             "answer": "strlen",
             "accepts": [
               "strlen",
+              "strlen()",
               "strlen(s)",
               "strlen(s1)"
             ]
@@ -1626,7 +1651,10 @@ window.C_WRITTEN_DATA = {
             "answer": "memset(cnt, 0, sizeof(cnt))",
             "accepts": [
               "memset(cnt,0,sizeof(cnt))",
-              "memset"
+              "memset(cnt, 0, 100 * sizeof(int))",
+              "memset(cnt, 0, sizeof(int) * 100)",
+              "memset",
+              "memset()"
             ]
           }
         ],
@@ -1755,7 +1783,10 @@ window.C_WRITTEN_DATA = {
             "accepts": [
               "-(long)sizeof(Stu)",
               "-1L*(long)sizeof(Stu)",
-              "-(long)sizeof(struct Stu)"
+              "-(long)sizeof(struct Stu)",
+              "-1L*(long)sizeof(struct Stu)",
+              "-(long)sizeof(*s)",
+              "-(long)sizeof(s[0])"
             ]
           }
         ],
@@ -1881,9 +1912,9 @@ window.C_WRITTEN_DATA = {
         "topic": "file",
         "difficulty": "mid",
         "source": "文件操作专项",
-        "stem": "在 C 语言中，fscanf 和 fprintf 只能用于文本文件，不能用于二进制文件。",
+        "stem": "在 C 语言中，fscanf 和 fprintf 通常用于文本文件的格式化读写，不宜直接用来按内存原样读写二进制结构体。",
         "answer": "T",
-        "explanation": "fscanf/fprintf 针对文本格式化读写；二进制文件应使用 fread/fwrite。"
+        "explanation": "虽然 C99 允许对二进制流调用 fscanf/fprintf，但它们会做文本格式化转换，不会按内存二进制原样读写结构体；二进制结构体应使用 fread/fwrite。"
       },
       {
         "id": "fileio-j2",
@@ -2281,7 +2312,7 @@ window.C_WRITTEN_DATA = {
         "topic": "array",
         "difficulty": "hard",
         "source": "卷二 · 进阶拔高",
-        "title": "指针数组排序 + strcmp（原数组内容不变",
+        "title": "指针数组排序 + strcmp（原数组内容不变）",
         "prompt": "",
         "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s1[10] = \"pear\", s2[10] = \"apple\", s3[10] = \"peach\";\n    char *p[3] = {s1, s2, s3};\n    for (int i = 0; i < 2; i++) {\n        for (int j = i + 1; j < 3; j++) {\n            if (strcmp(p[i], p[j]) > 0) {\n                char *tmp = p[i];\n                p[i] = p[j];\n                p[j] = tmp;\n            }\n        }\n    }\n    printf(\"%s %s %s | %s\\n\", p[0], p[1], p[2], s1);\n    return 0;\n}",
         "answer": "apple peach pear | pear",
@@ -2337,7 +2368,7 @@ window.C_WRITTEN_DATA = {
         "prompt": "假设当前目录下的二进制文件 test.dat 初始内容为 ABCDEFGH（共 8 字节，无换行符），请写出程序最终屏幕输出以及 test.dat 的最终内容。",
         "code": "#include <stdio.h>\n\nint main(void) {\n    FILE *fp = fopen(\"test.dat\", \"rb+\"); // 以可读写二进制方式打开已有文件\n    char c1, c2;                         // 定义两个字符变量存放读取结果\n    long pos;                            // 存放文件位置指针的偏移量\n\n    fseek(fp, 2L, SEEK_SET);             // 从文件开头向后移动 2 字节\n    c1 = (char)fgetc(fp);                // 读取 1 个字节存入 c1\n    fseek(fp, 1L, SEEK_CUR);             // 从当前位置向后移动 1 字节\n    fputc('X', fp);                      // 向当前位置写入字符 'X'\n    fseek(fp, -2L, SEEK_END);            // 从文件末尾向前移动 2 字节\n    c2 = (char)fgetc(fp);                // 读取 1 个字节存入 c2\n    pos = ftell(fp);                     // 获取当前位置指针的字节偏移量\n\n    fclose(fp);                          // 刷新缓冲并关闭文件\n    printf(\"%c %c %ld\\n\", c1, c2, pos);  // 按格式输出两个字符和偏移量\n    return 0;                            // 程序正常结束\n}",
         "answer": "C G 7 | ABCDXFGH",
-        "hint": "格式：屏幕输出 | 文件最终内容（如 C G 7 | ABCDXFGH）",
+        "hint": "格式：屏幕输出 | 文件最终内容（示例：A B 5 | ABCDEFGH）",
         "explanation": "下标 0~7 依次为 A B C D E F G H。fseek(2L, SEEK_SET)→2('C')；fgetc 得 c1='C'，指针→3('D')；fseek(1L, SEEK_CUR)→4('E')；fputc('X') 将 'E' 覆盖为 'X'，指针→5('F')；fseek(-2L, SEEK_END)→8-2=6('G')；fgetc 得 c2='G'，指针→7('H')；ftell 返回 7。"
       },
       {
@@ -2773,11 +2804,11 @@ window.C_WRITTEN_DATA = {
         "topic": "pointer",
         "difficulty": "hard",
         "source": "GCC实跑扩充",
-        "title": "动态二维矩阵申请 + 转置 + 主对角线求和 + 逐行释放",
+        "title": "动态二维矩阵申请 + 转置 + 转置后逐行求和 + 逐行释放",
         "description": "程序使用二级指针动态申请 rows × cols 整型矩阵并填入 1..6，打印转置后的列优先求和与释放全部堆内存。预期输出：T0=5 T1=7 T2=9。",
         "scorePerBlank": 2,
         "score": 20,
-        "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint **allocMat(int r, int c) {\n    int **m = (int **)malloc((size_t)r * sizeof(___(1)___));\n    for (int i = 0; i < r; i++) {\n        m[i] = (int *)___(2)___(size_t)c, sizeof(int));\n    }\n    return m;\n}\n\nvoid freeMat(int **m, int r) {\n    for (int i = 0; i < r; i++) {\n        ___(3)___;\n    }\n    ___(4)___;\n}\n\nint main(void) {\n    int r = 2, c = 3, val = 1;\n    int **a = allocMat(r, c);\n    for (int i = 0; i < r; i++) {\n        for (int j = 0; j < c; j++) {\n            a[i][j] = ___(5)___;\n        }\n    }\n    int **t = allocMat(___(6)___, ___(7)___);\n    for (int i = 0; i < r; i++) {\n        for (int j = 0; j < c; j++) {\n            t[j][i] = ___(8)___;\n        }\n    }\n    for (int i = 0; i < c; i++) {\n        int sum = ___(9)___;\n        for (int j = 0; j < r; j++) sum += t[i][j];\n        printf(\"T%d=%d%c\", i, sum, i == c - 1 ? '\\n' : ' ');\n    }\n    freeMat(a, r);\n    ___(10)___;\n    return 0;\n}",
+        "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint **allocMat(int r, int c) {\n    int **m = (int **)malloc((size_t)r * sizeof(___(1)___));\n    for (int i = 0; i < r; i++) {\n        m[i] = (int *)___(2)___((size_t)c, sizeof(int));\n    }\n    return m;\n}\n\nvoid freeMat(int **m, int r) {\n    for (int i = 0; i < r; i++) {\n        ___(3)___;\n    }\n    ___(4)___;\n}\n\nint main(void) {\n    int r = 2, c = 3, val = 1;\n    int **a = allocMat(r, c);\n    for (int i = 0; i < r; i++) {\n        for (int j = 0; j < c; j++) {\n            a[i][j] = ___(5)___;\n        }\n    }\n    int **t = allocMat(___(6)___, ___(7)___);\n    for (int i = 0; i < r; i++) {\n        for (int j = 0; j < c; j++) {\n            t[j][i] = ___(8)___;\n        }\n    }\n    for (int i = 0; i < c; i++) {\n        int sum = ___(9)___;\n        for (int j = 0; j < r; j++) sum += t[i][j];\n        printf(\"T%d=%d%c\", i, sum, i == c - 1 ? '\\n' : ' ');\n    }\n    freeMat(a, r);\n    ___(10)___;\n    return 0;\n}",
         "blanks": [
           {
             "num": 1,

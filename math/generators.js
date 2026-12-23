@@ -106,10 +106,12 @@
         list.push(d);
       }
     }
-    // 兜底保证永远满 4 项互异
+    // 兜底保证永远满 4 项互异：若带 $...$ 包裹则把 " + k" 放进数学公式内部，避免破损排版
     let k = 1;
     while (list.length < 4) {
-      const fallback = correctTex + " + " + k;
+      const fallback = /^\$[^$]+\$$/.test(correctTex)
+        ? `$${correctTex.slice(1, -1)} + ${k}$`
+        : `${correctTex} + ${k}`;
       if (!seen.has(fallback)) {
         seen.add(fallback);
         list.push(fallback);
@@ -280,10 +282,18 @@
     const distractors = [
       `$e^{${fracTex(f.n + 1, f.d)}}$`,
       `$e^{${fracTex(-f.n, f.d)}}$`,
+      `$e^{${fracTex(f.n + 2, f.d)}}$`,
       `$e^{${fracTex(a, b)}}$`,
       `$e^{${fracTex(c, b)}}$`,
+      `$e^{${fracTex(2 * f.n, f.d)}}$`,
       "$1$",
     ].map((x) => x.replace("e^{1}", "e").replace("e^{0}", "1"));
+
+    // 格式化第二步中的 a*d/(b*x) 余项，消除 "+-6/(2x)" 或 "+0/(bx)" 以及 "1x"
+    const adVal = a * d;
+    const remStr = adVal === 0
+      ? ""
+      : (adVal > 0 ? `+\\frac{${adVal}}{${b === 1 ? "" : b}x}` : `-\\frac{${-adVal}}{${b === 1 ? "" : b}x}`);
 
     return wrapQuestion({
       genId: "ch1_important",
@@ -300,7 +310,7 @@
       distractors,
       steps: [
         { title: "判定为 $1^\\infty$ 型未定式", content: `当 $x\\to\\infty$ 时底数 $\\to 1$，指数 $\\to\\infty$，可用公式 $\\lim(1+u)^v=e^{\\lim uv}$。`, points: 3 },
-        { title: "计算指数乘积极限", content: `$\\lim_{x\\to\\infty}\\left(${fracTex(a, b)}cdot\\frac{1}{x}\\right)(${c === 1 ? "" : c}x${dStr})=\\lim_{x\\to\\infty}\\left(${fracTex(expN, expD)}+\\frac{${a * d}}{${b}x}\\right)=${fracTex(f.n, f.d)}$。`.replace("cdot", "\\cdot"), points: 3 },
+        { title: "计算指数乘积极限", content: `$\\lim_{x\\to\\infty}\\left(${fracTex(a, b)}\\cdot\\frac{1}{x}\\right)(${c === 1 ? "" : c}x${dStr})=\\lim_{x\\to\\infty}\\left(${fracTex(expN, expD)}${remStr}\\right)=${fracTex(f.n, f.d)}$。`, points: 3 },
         { title: "还原为以 $e$ 为底的幂", content: `故原极限等于 $${ansTex}$。`, points: 2 },
       ],
       analysis: `对 $1^\\infty$ 型，直接计算 $\\lim u(x)v(x)=${fracTex(f.n, f.d)}$，最终结果为 $${ansTex}$。`,
@@ -334,7 +344,7 @@
       steps: [
         { title: "验证为 $\\frac{0}{0}$ 型", content: `将 $x=${r}$ 代入分子分母均为 $0$，说明有公因式 $(${denPoly})$。`, points: 2 },
         { title: "分子因式分解并约分", content: `$${numPoly}=(${denPoly})(${q > 0 ? `x-${q}` : `x+${-q}`})$，约去零因子得 $${q > 0 ? `x-${q}` : `x+${-q}`}$。`, points: 4 },
-        { title: "代入 $x=${r}$ 求值", content: `$${r}${q > 0 ? `-${q}` : `+${-q}`}=${ansVal}$。`, points: 2 },
+        { title: `代入 $x=${r}$ 求值`, content: `$${r}${q > 0 ? `-${q}` : `+${-q}`}=${ansVal}$。`, points: 2 },
       ],
       analysis: `分解分子消去 $(${denPoly})$ 后直接代入 $x=${r}$，得 $${ansVal}$。`,
     }, type);
@@ -435,7 +445,7 @@
       steps: [
         { title: "分子加减 $f(x_0)$ 拆项", content: `原式 $=\\frac{1}{${c}}\\lim_{h\\to 0}\\left[\\frac{f(x_0+${a === 1 ? "" : a}h)-f(x_0)}{h}-\\frac{f(x_0-${b === 1 ? "" : b}h)-f(x_0)}{h}\\right]$。`, points: 3 },
         { title: "凑成导数定义形式", content: `第一项 $= ${a}f'(x_0)$，第二项 $= -(-${b})f'(x_0)=+${b}f'(x_0)$，合计 $\\frac{${a}+${b}}{${c}}f'(x_0)$。`, points: 3 },
-        { title: "代入 $f'(x_0)=${fp}$", content: `原式 $=\\frac{${a + b}}{${c}}\\times(${fp})=${ans}$。`, points: 2 },
+        { title: `代入 $f'(x_0)=${fp}$`, content: `原式 $=\\frac{${a + b}}{${c}}\\times(${fp})=${ans}$。`, points: 2 },
       ],
       analysis: `增量系数差为 $${a}-(-${b})=${a + b}$，再除以分母 $${c}$ 乘以 $f'(x_0)=${fp}$ 得 $${ans}$。`,
     }, type);
@@ -448,7 +458,14 @@
     const c = randNonZero(-4, 4);
     // f(x) = e^{a x} + b sin(c x) -> f'(x) = a e^{a x} + b c cos(c x) -> f'(0) = a + b c
     const ansVal = a + b * c;
-    const expr = `e^{${a === 1 ? "" : (a === -1 ? "-" : a)}x} ${b === 1 ? "+ \\sin" : `+ ${b}\\sin`}(${c === 1 ? "" : (c === -1 ? "-" : c)}x)`;
+    const bc = b * c;
+    const aExp = a === 1 ? "" : (a === -1 ? "-" : a);
+    const cArg = c === 1 ? "" : (c === -1 ? "-" : c);
+    const expr = `e^{${aExp}x} ${b === 1 ? "+ \\sin" : `+ ${b}\\sin`}(${cArg}x)`;
+    // 消除 "+-" 符号并清理切线方程中 0x / 1x / -1x 的冗杂写法
+    const bcTerm = bc > 0 ? `+ ${bc}\\cos(${cArg}x)` : `- ${-bc}\\cos(${cArg}x)`;
+    const bcValTerm = bc > 0 ? `+ ${bc}\\cdot 1` : `- ${-bc}\\cdot 1`;
+    const tanTex = ansVal === 0 ? "y = 1" : `y = ${ansVal === 1 ? "" : (ansVal === -1 ? "-" : ansVal)}x + 1`;
     return wrapQuestion({
       genId: "ch2_comp",
       chapter: "ch2",
@@ -459,15 +476,15 @@
       mcqStem: `已知 $f(x)=${expr}$，则 $f'(0)=$（　　）。`,
       blankStem: `已知 $f(x)=${expr}$，则 $f'(0) =$ ________。`,
       calcStem: `已知函数 $f(x)=${expr}$，求 $f'(0)$ 及曲线在 $x=0$ 处的切线方程。`,
-      ansTexWrap: `$${ansVal}$`,
+      ansTexWrap: type === "calc" ? `$f'(0) = ${ansVal}$，切线：$${tanTex}$` : `$${ansVal}$`,
       accepts: [String(ansVal)],
       distractors: fracDistractors(ansVal, 1, [String(a + b), String(a - b * c), String(a + c)]).map((t) => `$${t}$`),
       steps: [
-        { title: "求一阶导数 $f'(x)$", content: `$f'(x)=${a}e^{${a === 1 ? "" : (a === -1 ? "-" : a)}x}+${b * c}\\cos(${c === 1 ? "" : (c === -1 ? "-" : c)}x)$。`, points: 4 },
-        { title: "代入 $x=0$ 得斜率", content: `$f'(0)=${a}\\cdot 1+${b * c}\\cdot 1=${ansVal}$。`, points: 2 },
-        { title: "写出切线方程", content: `又 $f(0)=1$，切线方程为 $y=${ansVal}x+1$。`, points: 2 },
+        { title: "求一阶导数 $f'(x)$", content: `$f'(x)=${aExp}e^{${aExp}x} ${bcTerm}$。`, points: 4 },
+        { title: "代入 $x=0$ 得斜率", content: `$f'(0)=${a}\\cdot 1 ${bcValTerm}=${ansVal}$。`, points: 2 },
+        { title: "写出切线方程", content: `又 $f(0)=1$，切线方程为 $${tanTex}$。`, points: 2 },
       ],
-      analysis: `注意内层导数系数：$(\\sin(${c}x))'=${c}\\cos(${c}x)$，代入 $x=0$ 得 $f'(0)=${ansVal}$。`,
+      analysis: `注意内层导数系数：$(\\sin(${cArg}x))'=${cArg}\\cos(${cArg}x)$，代入 $x=0$ 得 $f'(0)=${ansVal}$。`,
     }, type);
   }
 
@@ -499,7 +516,7 @@
       steps: [
         { title: "方程两边同时对 $x$ 求导", content: `$${2 * a}x+${b}(y+xy')+2yy'=0$。`, points: 3 },
         { title: "整理并解出 $y'$", content: `$(${b}x+2y)y'=-(${2 * a}x+${b}y) \\Rightarrow y'=-\\frac{${2 * a}x+${b}y}{${b}x+2y}$。`, points: 3 },
-        { title: "代入点 $(${x0},${y0})$", content: `$y'=-\\frac{${2 * a * x0 + b * y0}}{${b * x0 + 2 * y0}}=${ans}$。`, points: 2 },
+        { title: `代入点 $(${x0},${y0})$`, content: `$y'=-\\frac{${2 * a * x0 + b * y0}}{${b * x0 + 2 * y0}}=${ans}$。`, points: 2 },
       ],
       analysis: `对 $xy$ 求导时务必应用乘积法则得 $y+xy'$，代入点坐标得 $${ans}$。`,
     }, type);
@@ -532,7 +549,7 @@
       steps: [
         { title: "分别计算 $x'(t)$ 与 $y'(t)$", content: `$x'(t)=${2 * a}t$，$y'(t)=${polyTex([{ c: 3 * b, v: "t^2" }, { c, v: "" }])}$。`, points: 3 },
         { title: "套用参数方程导数公式", content: `$\\frac{\\mathrm{d}y}{\\mathrm{d}x}=\\frac{y'(t)}{x'(t)}=\\frac{${polyTex([{ c: 3 * b, v: "t^2" }, { c, v: "" }])}}{${2 * a}t}$。`, points: 3 },
-        { title: "代入 $t=${t0}$", content: `$\\left.\\frac{\\mathrm{d}y}{\\mathrm{d}x}\\right|_{t=${t0}}=\\frac{${dy}}{${dx}}=${ans}$。`, points: 2 },
+        { title: `代入 $t=${t0}$`, content: `$\\left.\\frac{\\mathrm{d}y}{\\mathrm{d}x}\\right|_{t=${t0}}=\\frac{${dy}}{${dx}}=${ans}$。`, points: 2 },
       ],
       analysis: `注意是 $y'(t)$ 在分子、$x'(t)$ 在分母，切勿颠倒！结果为 $${ans}$。`,
     }, type);
@@ -635,7 +652,7 @@
       distractors: fracDistractors(p + q, 2, [String(p), String(q), String(p + q)]).map((t) => `$${t}$`),
       steps: [
         { title: "验证定理条件", content: `$f(x)$ 为多项式函数，在 $[${p},${q}]$ 连续、$(${p},${q})$ 可导，满足定理条件。`, points: 2 },
-        { title: "写出中值等式", content: `$f'(\\xi)=2\\cdot ${a}\\xi${b > 0 ? `+${b}` : b}=\\frac{f(${q})-f(${p})}{${q}-${p}}$。`, points: 3 },
+        { title: "写出中值等式", content: `$f'(\\xi)=2\\cdot ${a}\\xi${b > 0 ? `+${b}` : b}=\\frac{f(${q})-f(${p})}{${q}-${p < 0 ? `(${p})` : p}}$。`, points: 3 },
         { title: "化简求解 $\\xi$", content: `对任意二次函数，解得 $\\xi=\\frac{${p}+${q}}{2}=${xiTex}\\in(${p},${q})$。`, points: 3 },
       ],
       analysis: `二次函数在 $[p,q]$ 上的拉格朗日中值点永远恰好是区间中点 $\\xi=\\frac{p+q}{2}=${xiTex}$。`,
@@ -652,8 +669,11 @@
     if (mode === "exp") {
       const coeffTex = fracTex(a, b);
       const coeffPlain = fracPlain(a, b);
+      const rf = normFrac(a, b); // 约分后的分子/分母，用于接受约分形式如 e^(4x)/2+c
       const ansTex = `${coeffTex === "1" ? "" : coeffTex}e^{${b}x} + C`;
       const dispBase = coeffPlain === "1" ? `e^(${b}x)` : `${coeffPlain}*e^(${b}x)`;
+      const decCoeff = rf.d === 1 ? "" : (rf.n / rf.d).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+      const redFracForm = rf.d === 1 ? `${rf.n === 1 ? "" : rf.n}e^(${b}x)+c` : `${rf.n === 1 ? "" : rf.n}e^(${b}x)/${rf.d}+c`;
       return wrapQuestion({
         genId: "ch4_subst",
         chapter: "ch4",
@@ -670,7 +690,11 @@
           `${dispBase}+c`,
           `${coeffPlain}e^(${b}x)+c`,
           `(${coeffPlain})e^(${b}x)+c`,
+          `${coeffPlain}*e^${b}x+c`,
+          redFracForm,
           `${a === 1 ? "" : a}e^(${b}x)/${b}+c`,
+          `${a === 1 ? "" : a}e^${b}x/${b}+c`,
+          ...(decCoeff ? [`${decCoeff}*e^(${b}x)+c`, `${decCoeff}e^(${b}x)+c`, `${decCoeff}*e^${b}x+c`] : []),
         ],
         distractors: [
           `$${fracTex(a * b, 1)}e^{${b}x} + C$`,
@@ -679,7 +703,7 @@
           `$${fracTex(a, b + 1)}e^{${b + 1}x} + C$`,
         ],
         steps: [
-          { title: "凑出 $\\mathrm{d}(${b}x)$", content: `原式 $=\\frac{${a}}{${b}}\\int e^{${b}x}\\,\\mathrm{d}(${b}x)$。`, points: 3 },
+          { title: `凑出 $\\mathrm{d}(${b}x)$`, content: `原式 $=\\frac{${a}}{${b}}\\int e^{${b}x}\\,\\mathrm{d}(${b}x)$。`, points: 3 },
           { title: "套用指数基本积分公式", content: `$=${coeffTex === "1" ? "" : coeffTex}e^{${b}x} + C$。`, points: 3 },
           { title: "求导反向验证", content: `对结果求导得 $${a === 1 ? "" : a}e^{${b}x}$，与被积函数一致。`, points: 2 },
         ],
@@ -690,6 +714,22 @@
       const coeffTex = fracTex(a, b);
       const coeffPlain = fracPlain(a, b);
       const ansTex = `${coeffTex === "1" ? "" : coeffTex}\\ln|${b}x+${c}| + C`;
+      const logAccepts = coeffPlain === "1"
+        ? [
+            // 当 a === b 时标准答案为 ln|bx+c|+C，必须直接收入无系数写法
+            `ln|${b}x+${c}|+c`,
+            `ln(${b}x+${c})+c`,
+            `1*ln|${b}x+${c}|+c`,
+            `1ln|${b}x+${c}|+c`,
+            `(1)ln|${b}x+${c}|+c`,
+          ]
+        : [
+            `${coeffPlain}*ln|${b}x+${c}|+c`,
+            `${coeffPlain}ln|${b}x+${c}|+c`,
+            `(${coeffPlain})ln|${b}x+${c}|+c`,
+            `${coeffPlain}*ln(${b}x+${c})+c`,
+            `${coeffPlain}ln(${b}x+${c})+c`,
+          ];
       return wrapQuestion({
         genId: "ch4_subst",
         chapter: "ch4",
@@ -702,13 +742,7 @@
         calcStem: `计算不定积分：$$\\int \\frac{${a}}{${b}x+${c}}\\,\\mathrm{d}x$$`,
         ansTexWrap: `$${ansTex}$`,
         requireC: true,
-        accepts: [
-          `${coeffPlain}*ln|${b}x+${c}|+c`,
-          `${coeffPlain}ln|${b}x+${c}|+c`,
-          `(${coeffPlain})ln|${b}x+${c}|+c`,
-          `${coeffPlain}*ln(${b}x+${c})+c`,
-          `${coeffPlain}ln(${b}x+${c})+c`,
-        ],
+        accepts: logAccepts,
         distractors: [
           `$${fracTex(a * b, 1)}\\ln|${b}x+${c}| + C$`,
           `$${coeffTex === "1" ? "" : coeffTex}\\ln|${b}x+${c}|$`,
@@ -745,14 +779,28 @@
         calcStem: `用分部积分法计算不定积分：$$\\int x e^{${kx}}\\,\\mathrm{d}x$$`,
         ansTexWrap: `$${ansTex}$`,
         requireC: true,
-        accepts: [
-          `${k === 1 ? "" : `1/${k}*`}x*e^(${kx})-${k === 1 ? "" : `1/${k * k}*`}e^(${kx})+c`,
-          `${k === 1 ? "" : `1/${k}`}xe^(${kx})-${k === 1 ? "" : `1/${k * k}`}e^(${kx})+c`,
-        ],
+        accepts: k === 1
+          ? [
+              "x*e^(x)-e^(x)+c",
+              "xe^(x)-e^(x)+c",
+              "xe^x-e^x+c",
+              "x*e^x-e^x+c",
+              "(x-1)e^x+c",
+              "(x-1)*e^x+c",
+              "(x-1)e^(x)+c",
+            ]
+          : [
+              `1/${k}*x*e^(${kx})-1/${k * k}*e^(${kx})+c`,
+              `1/${k}xe^(${kx})-1/${k * k}e^(${kx})+c`,
+              `(1/${k})xe^(${kx})-(1/${k * k})e^(${kx})+c`,
+              `xe^(${kx})/${k}-e^(${kx})/${k * k}+c`,
+              `x*e^(${kx})/${k}-e^(${kx})/${k * k}+c`,
+            ],
+        // 当 k=1 时绝不能生成 "$1x e^{x} - e^{x} + C$" 这种与标答数学等价的干扰项
         distractors: [
           `$${c1 === "1" ? "" : c1}x e^{${kx}} + ${c2 === "1" ? "" : c2}e^{${kx}} + C$`,
-          `$x e^{${kx}} - e^{${kx}} + C$`,
-          `$${fracTex(1, k * k)}x e^{${kx}} - ${c1 === "1" ? "" : c1}e^{${kx}} + C$`,
+          k === 1 ? `$-x e^{x} - e^{x} + C$` : `$x e^{${kx}} - e^{${kx}} + C$`,
+          k === 1 ? `$x e^{x} - 2e^{x} + C$` : `$${fracTex(1, k * k)}x e^{${kx}} - ${c1 === "1" ? "" : c1}e^{${kx}} + C$`,
           `$${c1 === "1" ? "" : c1}x e^{${kx}} - ${c2 === "1" ? "" : c2}e^{${kx}}$`,
         ],
         steps: [
@@ -779,10 +827,20 @@
         calcStem: `用分部积分法计算不定积分：$$\\int x\\cos(${kx})\\,\\mathrm{d}x$$`,
         ansTexWrap: `$${ansTex}$`,
         requireC: true,
-        accepts: [
-          `${k === 1 ? "" : `1/${k}*`}x*sin(${kx})+${k === 1 ? "" : `1/${k * k}*`}cos(${kx})+c`,
-          `${k === 1 ? "" : `1/${k}`}xsin(${kx})+${k === 1 ? "" : `1/${k * k}`}cos(${kx})+c`,
-        ],
+        accepts: k === 1
+          ? [
+              "x*sin(x)+cos(x)+c",
+              "xsin(x)+cos(x)+c",
+              "xsinx+cosx+c",
+              "x*sinx+cosx+c",
+            ]
+          : [
+              `1/${k}*x*sin(${kx})+1/${k * k}*cos(${kx})+c`,
+              `1/${k}xsin(${kx})+1/${k * k}cos(${kx})+c`,
+              `(1/${k})xsin(${kx})+(1/${k * k})cos(${kx})+c`,
+              `xsin(${kx})/${k}+cos(${kx})/${k * k}+c`,
+              `x*sin(${kx})/${k}+cos(${kx})/${k * k}+c`,
+            ],
         distractors: [
           `$${c1 === "1" ? "" : c1}x\\sin(${kx}) - ${c2 === "1" ? "" : c2}\\cos(${kx}) + C$`,
           `$x\\sin(${kx}) + \\cos(${kx}) + C$`,
@@ -968,10 +1026,13 @@
         calcStem: `求二阶常系数齐次线性微分方程的通解：$$${odeTex}$$`,
         ansTexWrap: type === "blank" ? `$${r1 + r2}$` : `$${sol}$`,
         accepts: [String(r1 + r2)],
+        // 当 r2 === -r1 时交换正负根会得到与标答等价的通解，改为二重根形式避免双正确答案
         distractors: [
-          `$y = C_1 ${eTerm(-r1)} + C_2 ${eTerm(-r2)}$`,
+          r2 === -r1
+            ? `$y = C_1 ${eTerm(r1)} + C_2 ${eTerm(r1 + (r1 > 0 ? 1 : -1))}$`
+            : `$y = C_1 ${eTerm(-r1)} + C_2 ${eTerm(-r2)}$`,
           `$y = (C_1 + C_2 x)${eTerm(r1)}$`,
-          `$y = e^{${r1}x}(C_1\\cos ${Math.abs(r2)}x + C_2\\sin ${Math.abs(r2)}x)$`,
+          `$y = ${eTerm(r1)}(C_1\\cos ${Math.abs(r2) === 1 ? "x" : Math.abs(r2) + "x"} + C_2\\sin ${Math.abs(r2) === 1 ? "x" : Math.abs(r2) + "x"})$`,
         ],
         steps: [
           { title: "写出特征方程", content: `$${polyTex([{ c: 1, v: "r^2" }, { c: p, v: "r" }, { c: q, v: "" }])} = 0$。`, points: 3 },
@@ -1032,10 +1093,11 @@
         calcStem: `求二阶常系数齐次线性微分方程的通解：$$${odeTex}$$`,
         ansTexWrap: type === "blank" ? `$${alpha + beta}$` : `$${sol}$`,
         accepts: [String(alpha + beta)],
+        // 当 alpha=0 且 beta=1 时 q=1=beta，需避开与标答相同的角频率
         distractors: [
           `$y = C_1 e^{${alpha + beta}x} + C_2 e^{${alpha - beta}x}$`,
           `$y = (C_1 + C_2 x)${eAlpha || `e^{${beta}x}`}$`,
-          `$y = ${eAlpha}(C_1\\cos ${q}x + C_2\\sin ${q}x)$`,
+          `$y = ${eAlpha}(C_1\\cos ${q === beta ? (beta + 1) + "x" : (q === 1 ? "x" : q + "x")} + C_2\\sin ${q === beta ? (beta + 1) + "x" : (q === 1 ? "x" : q + "x")})$`,
         ],
         steps: [
           { title: "求特征方程的复根", content: `$${polyTex([{ c: 1, v: "r^2" }, { c: p, v: "r" }, { c: q, v: "" }])}=0 \\Rightarrow r=${alpha === 0 ? "" : alpha}\\pm ${beta === 1 ? "" : beta}i$。`, points: 3 },
@@ -1064,6 +1126,12 @@
     const odeTex = `y' + ${a === 1 ? "" : a}y = ${rhsTex}`;
     const y1Val = k * Math.exp(c) + m * Math.exp(-a);
 
+    // 安全格式化干扰项系数，避免出现 "+ -2e^{-x}"、"+ 0e^{-x}" 或 "0e^{-x}"
+    const d3Coeff = y0 - k - 1;
+    const d3Tail = d3Coeff === 0
+      ? ""
+      : (d3Coeff > 0 ? ` + ${d3Coeff === 1 ? "" : d3Coeff}${eNegAx}` : ` - ${-d3Coeff === 1 ? "" : -d3Coeff}${eNegAx}`);
+    const d2Tex = y0 === 0 ? `$y = ${eCx || "1"}$` : `$y = ${y0 === 1 ? "" : (y0 === -1 ? "-" : y0)}${eNegAx}$`;
     return wrapQuestion({
       genId: "ch6_ode1",
       chapter: "ch6",
@@ -1078,15 +1146,15 @@
       accepts: [String(m)],
       distractors: [
         `$y = ${k === 1 && eCx ? "" : k}${eCx}${m > 0 ? ` - ${m === 1 ? "" : m}${eNegAx}` : ` + ${Math.abs(m) === 1 ? "" : Math.abs(m)}${eNegAx}`}$`,
-        `$y = ${y0}${eNegAx}$`,
-        `$y = ${k + 1}${eCx} + ${y0 - k - 1}${eNegAx}$`,
+        d2Tex,
+        `$y = ${k + 1}${eCx}${d3Tail}$`,
       ],
       steps: [
-        { title: "识别 $P(x)=${a}$ 并求通解", content: `$y=e^{-${a === 1 ? "" : a}x}\\left(\\int ${rhsTex}\\cdot e^{${a === 1 ? "" : a}x}\\mathrm{d}x+C\\right)$。`, points: 3 },
+        { title: `识别 $P(x)=${a}$ 并求通解`, content: `$y=e^{-${a === 1 ? "" : a}x}\\left(\\int ${rhsTex}\\cdot e^{${a === 1 ? "" : a}x}\\mathrm{d}x+C\\right)$。`, points: 3 },
         { title: "计算积分得到通解", content: `$y=e^{-${a === 1 ? "" : a}x}\\left(${k === 1 ? "" : k}e^{${c + a}x}+C\\right)=${k === 1 && eCx ? "" : k}${eCx}+C${eNegAx}$。`, points: 3 },
-        { title: "代入初值 $y(0)=${y0}$ 定常数 $C$", content: `$${k}+C=${y0} \\Rightarrow C=${m}$，故特解为 $y=${solPart}$。`, points: 2 },
+        { title: `代入初值 $y(0)=${y0}$ 定常数 $C$`, content: `$${k}+C=${y0} \\Rightarrow C=${m}$，故特解为 $y=${solPart}$。`, points: 2 },
       ],
-      analysis: `代回检验：$y(0)=${k}+${m}=${y0}$，且 $y'+${a}y=${rhsTex}$（数值校验 $y(1)\\approx ${y1Val.toFixed(3)}$）。`,
+      analysis: `代回检验：$y(0)=${k}${m > 0 ? `+${m}` : m}=${y0}$，且 $y'+${a}y=${rhsTex}$（数值校验 $y(1)\\approx ${y1Val.toFixed(3)}$）。`,
     }, type);
   }
 

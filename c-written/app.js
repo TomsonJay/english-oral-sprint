@@ -145,7 +145,8 @@
       else if (fillState && /^___\((\d+)\)___$/.test(tok)) {
         const num = tok.match(/\d+/)[0];
         const filled = Boolean((fillState.answers[fillState.keyPrefix + num] || "").trim());
-        out += `<button type="button" class="blank-anchor${filled ? " filled" : ""}" data-focus-blank="${fillState.keyPrefix + num}" title="点击填第 (${num}) 空">(${num})</button>`;
+        const targetId = `inp-${(fillState.idPrefix || fillState.keyPrefix) + num}`;
+        out += `<button type="button" class="blank-anchor${filled ? " filled" : ""}" data-focus-blank="${fillState.keyPrefix + num}" data-focus-input="${targetId}" title="点击填第 (${num}) 空">(${num})</button>`;
       } else if (/^\d/.test(tok)) out += `<span class="tok-num">${escHtml(tok)}</span>`;
       else if (C_KW.has(tok)) out += `<span class="tok-kw">${escHtml(tok)}</span>`;
       else if (C_TYPES.has(tok)) out += `<span class="tok-type">${escHtml(tok)}</span>`;
@@ -279,19 +280,46 @@
   }
 
   // ---------------------- 选项洗牌与智能抽题引擎 ----------------------
+  // 安全地按原->新映射替换解析中明确指向选项字母的 A/B/C/D（避免误改 C 字符常量或英文单词）
+  function remapExplanationLetters(text, origToNew) {
+    if (!text) return text;
+    // 用私有区字符做两阶段占位，防止 A->B 后再被 B->C 连锁覆盖
+    const placeholders = { A: "\uE000", B: "\uE001", C: "\uE002", D: "\uE003" };
+    // 先保护引号字面量以及“C 语言/C 标准/C 规范/C 程序/C 字符串”等指代编程语言本身而非选项 C 的词组
+    const stash = [];
+    let s = String(text).replace(/'[^']*'|"[^"]*"|\bC\s*(?:语言|标准|规范|程序|代码|编译器|字符串|数组)/g, (m) => {
+      stash.push(m);
+      return `\uE100${stash.length - 1}\uE101`;
+    });
+    // 替换在中文选项语境下独立出现的选项字母 A/B/C/D（右侧紧跟中文/标点或串尾，绝不触碰英文标识符或代码）
+    s = s.replace(/(^|[；;，,。：:\s（(、])([A-D])(?=\s*(?:[\u4e00-\u9fa5、，,；;。：:（()）]|$))/g, (_, pre, letter) => {
+      return pre + placeholders[origToNew[letter] || letter];
+    });
+    s = s
+      .replace(/\uE000/g, "A")
+      .replace(/\uE001/g, "B")
+      .replace(/\uE002/g, "C")
+      .replace(/\uE003/g, "D");
+    return s.replace(/\uE100(\d+)\uE101/g, (_, idx) => stash[Number(idx)]);
+  }
+
   function shuffleSingleOptions(item) {
     const copy = JSON.parse(JSON.stringify(item));
     const keys = ["A", "B", "C", "D"];
     const entries = keys.map((k) => ({ origKey: k, text: copy.options[k] }));
     const mixed = shuffle(entries);
     const newOpts = {};
+    const origToNew = {};
     let newAns = copy.answer;
     mixed.forEach((ent, i) => {
       newOpts[keys[i]] = ent.text;
+      origToNew[ent.origKey] = keys[i];
       if (ent.origKey === copy.answer) newAns = keys[i];
     });
     copy.options = newOpts;
     copy.answer = newAns;
+    // 同步重映射解析中的原选项字母，避免洗牌后解析与选项打架
+    copy.explanation = remapExplanationLetters(copy.explanation, origToNew);
     return copy;
   }
 
@@ -395,7 +423,12 @@
   // ---------------------- 判分辅助 ----------------------
   const normBlank = (s) => String(s || "").replace(/\s+/g, "").replace(/;+$/, "");
   const normOutput = (s) => String(s || "").replace(/\r\n/g, "\n").split("\n").map((x) => x.replace(/\s+$/g, "")).join("\n").replace(/^\n+|\n+$/g, "");
-  const matchSlot = (u, accepts) => {
+  // preserveSpace 为 true 时仅剥离末尾分号与尾随换行，严格保留前导/内部空格（如 scanf " %c"）
+  const matchSlot = (u, accepts, preserveSpace) => {
+    if (preserveSpace) {
+      const rawU = String(u || "").replace(/;+$/, "").replace(/\r?\n/g, "");
+      return rawU.length > 0 && accepts.some((c) => String(c || "").replace(/;+$/, "") === rawU);
+    }
     const nu = normBlank(u);
     return Boolean(nu) && accepts.some((c) => normBlank(c) === nu);
   };
@@ -414,9 +447,17 @@
     ex.blank.forEach((q) => {
       const per = 2 / q.blanks.length;
       let qGot = 0;
+      const usedMulti = new Set(); // 针对可互换多空（如 fileio-b5），禁止两空填同一个答案白拿满分
       const slots = q.blanks.map((b) => {
         const key = `${q.id}-${b.index}`;
-        const auto = matchSlot(ex.answers[key], b.accepts);
+        const rawAns = ex.answers[key];
+        const autoBase = matchSlot(rawAns, b.accepts, Boolean(b.preserveSpace));
+        let auto = autoBase;
+        if (auto && q.id === "fileio-b5") {
+          const canon = normBlank(rawAns).replace(/\(\)$/, "");
+          if (usedMulti.has(canon)) auto = false;
+          else usedMulti.add(canon);
+        }
         const ok = Object.prototype.hasOwnProperty.call(ex.overrides, key) ? ex.overrides[key] : auto;
         if (ok) qGot += per;
         return { key, ok, answer: b.answer };
@@ -497,9 +538,16 @@
 
   function renderBlankCard(q, ctx) {
     const show = ctx.isRevealed(q.id);
+    const usedMulti = new Set();
     const slotEvs = q.blanks.map((b) => {
       const key = `${q.id}-${b.index}`;
-      const auto = matchSlot(ctx.answers[key], b.accepts);
+      const rawAns = ctx.answers[key];
+      let auto = matchSlot(rawAns, b.accepts, Boolean(b.preserveSpace));
+      if (auto && q.id === "fileio-b5") {
+        const canon = normBlank(rawAns).replace(/\(\)$/, "");
+        if (usedMulti.has(canon)) auto = false;
+        else usedMulti.add(canon);
+      }
       const ok = Object.prototype.hasOwnProperty.call(ctx.overrides, key) ? ctx.overrides[key] : auto;
       return { b, key, ok };
     });
@@ -608,8 +656,8 @@
     const got = slotEvs.filter((s) => s.ok).length * 2;
     const inputs = slotEvs.map((s) => `
       <div class="blank-field">
-        <label for="inp-${s.key}">第 (${s.b.num}) 空</label>
-        <input id="inp-${s.key}" class="text-input${show ? (s.ok ? " input-ok" : " input-wrong") : ""}" type="text" value="${escHtml(ctx.answers[s.key] || "")}" placeholder="补全代码…" data-ans-key="${s.key}" />
+        <label for="inp-${ctx.ns}-${s.key}">第 (${s.b.num}) 空</label>
+        <input id="inp-${ctx.ns}-${s.key}" class="text-input${show ? (s.ok ? " input-ok" : " input-wrong") : ""}" type="text" value="${escHtml(ctx.answers[s.key] || "")}" placeholder="补全代码…" data-ans-key="${s.key}" />
       </div>`).join("");
     return `
       <article class="q-card${show ? (got === 20 ? " state-ok" : " state-wrong") : ""}" id="card-${cf.id}">
@@ -618,7 +666,7 @@
           <div class="q-actions">${ctx.actionsHtml(cf.id, show)}</div>
         </div>
         <p class="q-desc">${escHtml(cf.description)}</p>
-        <div class="code-wrap"><pre>${highlightCCode(cf.code, { answers: ctx.answers, keyPrefix: `${cf.id}-` })}</pre></div>
+        <div class="code-wrap"><pre>${highlightCCode(cf.code, { answers: ctx.answers, keyPrefix: `${cf.id}-`, idPrefix: `${ctx.ns}-${cf.id}-` })}</pre></div>
         <div class="blank-inputs">${inputs}</div>
         ${show ? `<div class="exp-box ${got === 20 ? "is-ok" : "is-wrong"}">
           <div class="exp-head"><span class="verdict-badge ${got === 20 ? "ok" : "wrong"}">得分：${got} / 20 分</span></div>
@@ -828,6 +876,12 @@
       if (ex.phase === "finished") {
         const ev2 = evaluateExam(ex);
         ex.lastScore = ev2.total;
+        // 交卷后手动判对/判错时同步更新错题本与已掌握集合
+        Object.entries(ev2.items).forEach(([qid, rec]) => {
+          if (qid.startsWith("dyn-")) return;
+          if (rec.ok) { store.masteredIds[qid] = true; delete store.wrongIds[qid]; }
+          else { store.wrongIds[qid] = true; delete store.masteredIds[qid]; }
+        });
       }
       saveStore();
       renderExamBody();
@@ -1013,7 +1067,7 @@
     });
     container.querySelectorAll("[data-focus-blank]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const inp = document.getElementById(`inp-${btn.dataset.focusBlank}`);
+        const inp = document.getElementById(btn.dataset.focusInput || `inp-${btn.dataset.focusBlank}`);
         if (inp) { inp.focus(); inp.scrollIntoView({ behavior: "smooth", block: "center" }); }
       });
     });
@@ -1192,11 +1246,13 @@
       parts.push(`<div class="p-sec-title">四、程序阅读题（写出程序运行结果，共 ${ex.reading.length} 题，每题 5 分，共 ${ex.reading.length * 5} 分）</div>`);
       ex.reading.forEach((q) => {
         const stem = `<p class="p-stem"><b class="p-no">${q.paperNum}.</b>${escHtml(q.title || "写出下列程序的输出结果：")}</p>`;
+        // 打印程序阅读题时必须保留题干前提（如 fileio-r1/r2 的初始文件内容）
+        const promptHtml = q.prompt ? `<p class="p-note">${escHtml(q.prompt)}</p>` : "";
         const code = `<pre class="p-code">${escHtml(q.code || "")}</pre>`;
         if (!isAns) {
-          parts.push(`<div class="p-q">${stem}${code}<div class="p-write-box h-sm">输出结果：</div></div>`);
+          parts.push(`<div class="p-q">${stem}${promptHtml}${code}<div class="p-write-box h-sm">输出结果：</div></div>`);
         } else {
-          parts.push(`<div class="p-q">${stem}${code}<div class="p-ans-box"><div class="p-ans-key">标准输出：<code>${escHtml(q.answer || "")}</code></div><div>追踪解析：${escHtml(q.explanation || "")}</div></div></div>`);
+          parts.push(`<div class="p-q">${stem}${promptHtml}${code}<div class="p-ans-box"><div class="p-ans-key">标准输出：<code>${escHtml(q.answer || "")}</code></div><div>追踪解析：${escHtml(q.explanation || "")}</div></div></div>`);
         }
       });
     }

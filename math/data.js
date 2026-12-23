@@ -920,6 +920,7 @@ var __MATH_EXAM_DATA__ = {
         "accepts": [
           "-1/e",
           "-e^(-1)",
+          "-e^-1",
           "-exp(-1)"
         ],
         "analysis": "两边求导：$e^y y' + y + x y' = 0$。代入 $x=0,\\ y=1$ 得 $e\\cdot y'(0)+1=0 \\Rightarrow y'(0)=-\\frac{1}{e}$。"
@@ -987,6 +988,7 @@ var __MATH_EXAM_DATA__ = {
         "accepts": [
           "1/e",
           "e^(-1)",
+          "e^-1",
           "exp(-1)"
         ],
         "analysis": "$f'(x)=(1-x)e^{-x}=0 \\Rightarrow x=1$。$x<1$ 时增，$x>1$ 时减，故极大值为 $f(1)=\\frac{1}{e}$。"
@@ -1005,7 +1007,18 @@ var __MATH_EXAM_DATA__ = {
           "e^(2x)/2+c",
           "0.5e^(2x)+c",
           "0.5*e^(2x)+c",
-          "1/2e^(2x)+c"
+          "1/2e^(2x)+c",
+          "1/2*e^2x+c",
+          "e^2x/2+c",
+          "1/2e^2x+c",
+          "(1/2)e^2x+c",
+          "0.5*e^2x+c",
+          "0.5e^2x+c",
+          "exp(2x)/2+c",
+          "1/2*exp(2x)+c",
+          "(1/2)exp(2x)+c",
+          "0.5*exp(2x)+c",
+          "0.5exp(2x)+c"
         ],
         "requireC": true,
         "analysis": "凑微分：$\\int e^{2x}\\mathrm{d}x=\\frac{1}{2}\\int e^{2x}\\mathrm{d}(2x)=\\frac{1}{2}e^{2x}+C$。"
@@ -1023,9 +1036,14 @@ var __MATH_EXAM_DATA__ = {
           "(1/2)ln|2x+1|+c",
           "ln|2x+1|/2+c",
           "0.5ln|2x+1|+c",
+          "0.5*ln|2x+1|+c",
           "1/2ln|2x+1|+c",
           "1/2*ln(2x+1)+c",
-          "ln(2x+1)/2+c"
+          "ln(2x+1)/2+c",
+          "0.5*ln(2x+1)+c",
+          "0.5ln(2x+1)+c",
+          "(1/2)ln(2x+1)+c",
+          "1/2ln(2x+1)+c"
         ],
         "requireC": true,
         "analysis": "$\\int\\frac{1}{2x+1}\\mathrm{d}x=\\frac{1}{2}\\int\\frac{\\mathrm{d}(2x+1)}{2x+1}=\\frac{1}{2}\\ln|2x+1|+C$。"
@@ -1044,7 +1062,9 @@ var __MATH_EXAM_DATA__ = {
           "tan(3x)/3+c",
           "1/3tan(3x)+c",
           "tan3x/3+c",
-          "1/3*tan3x+c"
+          "1/3*tan3x+c",
+          "(1/3)tan3x+c",
+          "1/3tan3x+c"
         ],
         "requireC": true,
         "analysis": "$\\int\\sec^2(3x)\\mathrm{d}x=\\frac{1}{3}\\int\\sec^2(3x)\\mathrm{d}(3x)=\\frac{1}{3}\\tan(3x)+C$。"
@@ -1076,9 +1096,26 @@ var __MATH_EXAM_DATA__ = {
           "(1/2)ln(1+x^2)+c",
           "ln(1+x^2)/2+c",
           "0.5ln(1+x^2)+c",
+          "0.5*ln(1+x^2)+c",
           "1/2ln(1+x^2)+c",
           "1/2*ln|1+x^2|+c",
-          "ln|1+x^2|/2+c"
+          "ln|1+x^2|/2+c",
+          "0.5*ln|1+x^2|+c",
+          "0.5ln|1+x^2|+c",
+          "(1/2)ln|1+x^2|+c",
+          "1/2ln|1+x^2|+c",
+          "1/2*ln(x^2+1)+c",
+          "(1/2)ln(x^2+1)+c",
+          "ln(x^2+1)/2+c",
+          "0.5ln(x^2+1)+c",
+          "0.5*ln(x^2+1)+c",
+          "1/2ln(x^2+1)+c",
+          "1/2*ln|x^2+1|+c",
+          "ln|x^2+1|/2+c",
+          "0.5*ln|x^2+1|+c",
+          "0.5ln|x^2+1|+c",
+          "(1/2)ln|x^2+1|+c",
+          "1/2ln|x^2+1|+c"
         ],
         "requireC": true,
         "analysis": "因 $x\\mathrm{d}x=\\frac{1}{2}\\mathrm{d}(1+x^2)$ 且 $1+x^2>0$，故原函数为 $\\frac{1}{2}\\ln(1+x^2)+C$。"
@@ -2023,7 +2060,7 @@ var __MATH_EXAM_DATA__ = {
           },
           {
             "title": "回代 $u=\\frac{y}{x}$",
-            "content": "得通解 $\\tan\\frac{y}{2x}=Cx$（另有特解 $y=2k\\pi x$）。",
+            "content": "得通解 $\\tan\\frac{y}{2x}=Cx$（另有特解 $y=(2k+1)\\pi x,\\ k\\in\\mathbb{Z}$；若限定 $C\\neq 0$，则另有特解 $y=k\\pi x,\\ k\\in\\mathbb{Z}$）。",
             "points": 2
           }
         ],

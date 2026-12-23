@@ -676,7 +676,7 @@
             } else if (selected) {
               cls += " selected";
             }
-            return `<button type="button" class="${cls}" data-pick-judge="${escHtml(q.id)}" data-val="${o.key}" ${s.phase === "finished" ? "disabled" : ""}>${o.key === "T" ? "✓ " : "✗ "}${escHtml(o.text)}</button>`;
+            return `<button type="button" class="${cls}" data-pick-judge="${escHtml(q.id)}" data-val="${o.key}" ${revealed ? "disabled" : ""}>${o.key === "T" ? "✓ " : "✗ "}${escHtml(o.text)}</button>`;
           }).join("")}</div>`;
         } else {
           const inputType = q.type === "multi" ? "checkbox" : "radio";
@@ -696,7 +696,7 @@
             }
             return `
               <label class="${cls}">
-                <input type="${inputType}" name="q_${escHtml(q.id)}" value="${o.key}" data-qid="${escHtml(q.id)}" data-qtype="${q.type}" ${selected ? "checked" : ""} ${s.phase === "finished" ? "disabled" : ""} />
+                <input type="${inputType}" name="q_${escHtml(q.id)}" value="${o.key}" data-qid="${escHtml(q.id)}" data-qtype="${q.type}" ${selected ? "checked" : ""} ${revealed ? "disabled" : ""} />
                 <span class="opt-key">${o.key}.</span>
                 <span>${escHtml(o.text)}</span>
               </label>`;
@@ -836,7 +836,7 @@
       lines.push(
         `${wrongCount}. [原第${i + 1}题 · ${TYPE_LABELS[q.type]}] ${q.stem}`,
         `   我的作答：${formatUserAnswer(q, s.answers[id])} | 正确答案：${formatAnswer(q)}`,
-        `   解析：${q.explanation}`,
+        `   解析：${q.explanation || "本题暂无解析。"}`,
         ""
       );
     });
@@ -1128,6 +1128,8 @@
     if (s.phase === "finished") return;
     const qid = inp.dataset.qid;
     const qtype = inp.dataset.qtype;
+    // 刷题模式点击核对答案后锁定本题，避免答题卡与已显示判分高亮不同步
+    if (s.revealed && s.revealed[qid]) return;
 
     if (qtype === "multi") {
       const prev = Array.isArray(s.answers[qid]) ? s.answers[qid].slice() : [];
@@ -1157,7 +1159,7 @@
     const s = getSession(activeKey);
 
     const judgeBtn = e.target.closest("[data-pick-judge]");
-    if (judgeBtn && s.phase !== "finished") {
+    if (judgeBtn && s.phase !== "finished" && !(s.revealed && s.revealed[judgeBtn.dataset.pickJudge])) {
       const qid = judgeBtn.dataset.pickJudge;
       s.answers[qid] = judgeBtn.dataset.val;
       const card = document.getElementById(`card_${qid}`);
@@ -1215,25 +1217,31 @@
     const isAns = mode === "answer";
     const parts = [];
 
-    // 答案模式顶部输出所有题目的快速答案速查总表
-    if (isAns) {
-      const cells = list.map((q, idx) => {
-        const val = q.type === "judge" ? (q.answer === "T" ? "√" : "×") : (q.type === "multi" ? q.answer.join("") : q.answer);
-        return `<div class="p-ans-cell"><b>${idx + 1}.</b> ${escHtml(val)}</div>`;
-      });
-      parts.push(`<div class="p-ans-grid-wrap"><div class="p-ans-grid-title">参考答案速查表（共 ${list.length} 题）</div><div class="p-ans-grid">${cells.join("")}</div></div>`);
-    }
-
     const typeGroups = [
       { key: "single", label: "一、单项选择题" },
       { key: "multi", label: "二、多项选择题" },
       { key: "judge", label: "三、判断题" },
     ];
+    // 先按单选 -> 多选 -> 判断统一排序，保证顶部速查表与下方试卷/解析题号 100% 对齐
+    const orderedGroups = typeGroups
+      .map((grp) => ({ ...grp, items: list.filter((q) => q.type === grp.key) }))
+      .filter((grp) => grp.items.length > 0);
+    const orderedList = orderedGroups.flatMap((grp) => grp.items);
+
+    // 答案模式顶部输出所有题目的快速答案速查总表
+    if (isAns) {
+      const cells = orderedList.map((q, idx) => {
+        const val = q.type === "judge" ? (q.answer === "T" ? "√" : "×") : (q.type === "multi" ? q.answer.join("") : q.answer);
+        return `<div class="p-ans-cell"><b>${idx + 1}.</b> ${escHtml(val)}</div>`;
+      });
+      parts.push(`<div class="p-ans-grid-wrap"><div class="p-ans-grid-title">参考答案速查表（共 ${orderedList.length} 题）</div><div class="p-ans-grid">${cells.join("")}</div></div>`);
+    }
+
     let globalNo = 1;
-    typeGroups.forEach((grp) => {
-      const items = list.filter((q) => q.type === grp.key);
-      if (!items.length) return;
-      const pts = SCORE_MAP[grp.key] || 1;
+    orderedGroups.forEach((grp) => {
+      const items = grp.items;
+      // 使用实际卷面分值函数（兼容综合卷 1.5/2/1 分 与 章节原卷每题 5 分）
+      const pts = getQuestionPoints(items[0], activeKey);
       parts.push(`<div class="p-sec-title">${grp.label}（共 ${items.length} 题，每题 ${pts} 分，共 ${items.length * pts} 分）</div>`);
       items.forEach((q) => {
         const no = globalNo++;
@@ -1242,13 +1250,14 @@
           if (q.type === "judge") {
             parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}　（　　）</p></div>`);
           } else {
-            const optsHtml = Object.keys(q.options || {})
-              .map((k) => `<div class="p-opt"><b>${escHtml(k)}.</b> ${escHtml(q.options[k])}</div>`)
+            // q.options 是 [{ key, text }] 数组，不能当字典用 Object.keys 遍历
+            const optsHtml = (q.options || [])
+              .map((o) => `<div class="p-opt"><b>${escHtml(o.key)}.</b> ${escHtml(o.text)}</div>`)
               .join("");
             parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}</p><div class="p-opts-2">${optsHtml}</div></div>`);
           }
         } else {
-          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}</p><div class="p-ans-box"><div class="p-ans-key">答案：${escHtml(formatAnswer(q))} <span style="font-weight:400;color:#555">（${escHtml(modName)}）</span></div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}</p><div class="p-ans-box"><div class="p-ans-key">答案：${escHtml(formatAnswer(q))} <span style="font-weight:400;color:#555">（${escHtml(modName)}）</span></div><div>解析：${escHtml(q.explanation || "本题暂无解析。")}</div></div></div>`);
         }
       });
     });

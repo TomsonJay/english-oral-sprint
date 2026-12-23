@@ -679,8 +679,23 @@
         sl.nextElementSibling.innerHTML = `<b>${sl.value}</b> / ${sl.max}`;
         const ev2 = evaluateExam(ex);
         ex.lastScore = ev2.total;
-        const st = $("resultBanner").querySelector("strong");
+        // 同步刷新顶部总分、等级徽章与作文分项得分芯片
+        const pct2 = ev2.total;
+        const grade2 = pct2 >= 90 ? "A · 优秀" : pct2 >= 80 ? "B · 良好" : pct2 >= 60 ? "C · 及格" : "D · 需冲刺";
+        const gCls2 = pct2 >= 80 ? "" : pct2 >= 60 ? " mid" : " low";
+        const banner = $("resultBanner");
+        const st = banner.querySelector("strong");
         if (st) st.textContent = String(ev2.total);
+        const gb = banner.querySelector(".grade-badge");
+        if (gb) {
+          gb.textContent = grade2;
+          gb.className = `grade-badge${gCls2}`;
+        }
+        banner.querySelectorAll(".breakdown-chip").forEach((chip) => {
+          if (chip.textContent.includes("作文")) {
+            chip.innerHTML = `作文(自评) <b>${ev2.sections.writing.got}</b>/${ev2.sections.writing.max}`;
+          }
+        });
         saveStore();
       });
     });
@@ -843,7 +858,12 @@
 
     if (activeTab === "writing") {
       const w = BANK.writing[practicePick.writing];
-      const pills = BANK.writing.map((item, i) => `<button type="button" class="pill-btn${i === practicePick.writing ? " active" : ""}" data-pick-w="${i}">Unit ${i + 1}</button>`).join("");
+      // 从 unitTag 提取真实的单元标签，避免硬编码序号导致 Unit 2 / Unit 3 标反
+      const pills = BANK.writing.map((item, i) => {
+        const m = String(item.unitTag || "").match(/Unit\s*\d+(?:\s*&\s*Unit\s*\d+)?/i);
+        const lbl = m ? m[0].replace(/\s*&\s*/g, " & ").replace(/Unit\s+/gi, "Unit ") : `作文 ${i + 1}`;
+        return `<button type="button" class="pill-btn${i === practicePick.writing ? " active" : ""}" data-pick-w="${i}">${escHtml(lbl)}</button>`;
+      }).join("");
       const text = practiceEssays[w.id] || "";
       const stats = analyzeEssay(text);
       const show = Boolean(practiceRevealed[w.id]);
@@ -878,14 +898,23 @@
       box.innerHTML = `<div class="card" style="text-align:center;padding:42px"><p class="muted">错题本目前干干净净～先生成一套临时模拟卷或去专项刷题吧！</p></div>`;
       return;
     }
-    box.innerHTML = wrongs.map(([qid, w]) => `<div class="card">
+    box.innerHTML = wrongs.map(([qid, w]) => {
+      // 若记录了洗牌后的选项快照，一并显示选项文字，避免只看到字母 A/D 不知所云
+      const userTxt = w.options && w.options[w.userAns] ? `${w.userAns}. ${w.options[w.userAns]}` : w.userAns;
+      const rightTxt = w.options && w.options[w.correctAns] ? `${w.correctAns}. ${w.options[w.correctAns]}` : w.correctAns;
+      const optsPreview = w.options
+        ? `<div class="muted small" style="margin:6px 0 8px;display:grid;gap:2px">${Object.entries(w.options).map(([k, v]) => `<div><b>${escHtml(k)}.</b> ${escHtml(v)}</div>`).join("")}</div>`
+        : "";
+      return `<div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
         <span class="mode-pill">${escHtml(w.kind)} · ${escHtml(w.title)}</span>
         <button type="button" class="btn btn-sm btn-ghost" data-clear-wrong="${qid}">移出错题本</button>
       </div>
       <div class="q-stem">${escHtml(w.stem)}</div>
-      <div class="exp-inline wrong">上次作答：<code>${escHtml(w.userAns)}</code> · 正确答案：<code>${escHtml(w.correctAns)}</code> — ${escHtml(w.explanation)}</div>
-    </div>`).join("");
+      ${optsPreview}
+      <div class="exp-inline wrong">上次作答：<code>${escHtml(userTxt)}</code> · 正确答案：<code>${escHtml(rightTxt)}</code> — ${escHtml(w.explanation)}</div>
+    </div>`;
+    }).join("");
     box.querySelectorAll("[data-clear-wrong]").forEach((b) => b.addEventListener("click", () => {
       delete store.wrongMap[b.dataset.clearWrong];
       saveStore(); renderPracticeTab(); showToast("已移出错题本");

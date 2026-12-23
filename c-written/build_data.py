@@ -708,9 +708,23 @@ def run_gcc_verification(readings: list[dict], code_fills: list[dict]) -> None:
             else:
                 assert out_norm == cf["verifyOutput"].strip(), f"[{cid}] 实跑输出异常: {out_norm!r} != {cf['verifyOutput']!r}"
 
-            # 校验 10 个占位符全部存在于题目代码中
+            # 校验 10 个占位符全部存在于题目代码中，并验证把标准答案代回模板后亦可正常 GCC 编译运行！
+            sub_code = cf["code"]
             for b in cf["blanks"]:
                 assert f"___({b['num']})___" in cf["code"], f"[{cid}] 缺少占位符 ___({b['num']})___"
+                sub_code = sub_code.replace(f"___({b['num']})___", b["answer"])
+            assert "___(" not in sub_code, f"[{cid}] 仍存在未替换的占位符！"
+            sub_c = sub / "sub.c"
+            sub_exe = sub / "sub.exe"
+            sub_c.write_text(sub_code, encoding="utf-8")
+            sub_comp = subprocess.run(
+                ["gcc", "-Wall", "-Wextra", "-std=c99", str(sub_c), "-o", str(sub_exe)],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+            )
+            if sub_comp.returncode != 0:
+                raise RuntimeError(f"GCC 代回模板编译失败 [{cid}]:\n{sub_comp.stderr}")
+            sub_run = subprocess.run([str(sub_exe)], cwd=str(sub), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5)
+            assert sub_run.stdout.replace("\r\n", "\n").strip() == out_norm, f"[{cid}] 代回模板输出与参考代码不一致: {sub_run.stdout!r} vs {out_norm!r}"
 
         print(f"GCC_VERIFY_OK: reading={len(readings)}/26 codeFill={len(code_fills)}/6 (all compiled & matched)")
     finally:
@@ -730,6 +744,54 @@ def main() -> int:
     judges = p1["judge"] + p2["judge"] + fio["judge"] + EXTRA_JUDGE
     readings = p1["reading"] + p2["reading"] + fio["reading"] + EXTRA_READING
     code_fills = [p1["codeFill"], p2["codeFill"]] + EXTRA_CODE_FILL
+
+    # 合并母题后应用审计核验补丁（修复泄题提示、串题解析、C99 精确表述与缺失等价答案）
+    single_exp_patches = {
+        "fileio-s13": "fseek(fp, 0L, SEEK_END) 将文件位置指针移动到文件末尾（偏移量等于文件总字节数），紧接着调用 ftell(fp) 即可返回文件从开头到末尾的总字节数（即文件大小）。",
+        "fileio-s14": "文件共 20 字节，当前偏移量为 12。A（从头移至 4）、B（12-8=4）、C（20-16=4）均正确；而 D 中 fseek(fp, 4L, SEEK_CUR) 会向后移动到偏移量 16，写法错误。",
+        "fileio-s15": "sizeof 返回无符号 size_t 类型，直接写 -sizeof(struct Node) 会发生无符号下溢变成超大整数；应先强转为有符号 long 再取负，即 -(long)sizeof(struct Node)。rewind 只接受 1 个参数 fp。",
+    }
+    for q in singles:
+        if q["id"] in single_exp_patches:
+            q["explanation"] = single_exp_patches[q["id"]]
+
+    blank_map = {q["id"]: q for q in blanks}
+    if "paper1-b2" in blank_map:
+        blank_map["paper1-b2"]["blanks"][0]["accepts"] += ["首元素地址", "起始地址"]
+    if "paper1-b3" in blank_map:
+        blank_map["paper1-b3"]["blanks"][0]["accepts"] += ["n * sizeof(*p)", "sizeof(*p) * n"]
+    if "paper2-b5" in blank_map:
+        # ftell 失败返回 -1L（long），不等同于 EOF；同时补全强转 long 的等价写法
+        blank_map["paper2-b5"]["blanks"][0]["accepts"] += [
+            "3L * (long)sizeof(struct Student)",
+            "3 * (long)sizeof(struct Student)",
+            "sizeof(struct Student) * 3L",
+            "(long)(3 * sizeof(struct Student))",
+        ]
+        b2_acc = blank_map["paper2-b5"]["blanks"][1]["accepts"]
+        blank_map["paper2-b5"]["blanks"][1]["accepts"] = [x for x in b2_acc if x != "EOF"]
+    if "fileio-b1" in blank_map:
+        blank_map["fileio-b1"]["blanks"][2]["accepts"].append("0")
+    if "fileio-b4" in blank_map:
+        blank_map["fileio-b4"]["blanks"][0]["accepts"].append("&arr[0]")
+        blank_map["fileio-b4"]["blanks"][1]["accepts"].append("sizeof(arr[0])")
+    if "fileio-b5" in blank_map:
+        blank_map["fileio-b5"]["stem"] = "在使用 \"r+\"、\"w+\"、\"a+\" 等可读写模式操作同一文件时，从写操作切换为读操作可用 ______________、______________ 或 fflush；从读操作切换为写操作则需插入定位函数（如 fseek/rewind/fsetpos），否则属于未定义行为。"
+        blank_map["fileio-b5"]["blanks"][0]["accepts"] += ["fseek()", "rewind()", "fsetpos()"]
+        blank_map["fileio-b5"]["blanks"][1]["accepts"] += ["fseek()", "rewind()", "fsetpos()"]
+        blank_map["fileio-b5"]["explanation"] = "按 C99 标准：写切读可用 fflush/fseek/rewind/fsetpos；读切写（未到 EOF）必须调用 fseek/rewind/fsetpos 等定位函数，对输入流调用 fflush 属于未定义行为。两空顺序可互换且不要填重复函数。"
+
+    for j in judges:
+        if j["id"] == "fileio-j1":
+            j["stem"] = "在 C 语言中，fscanf 和 fprintf 通常用于文本文件的格式化读写，不宜直接用来按内存原样读写二进制结构体。"
+            j["explanation"] = "虽然 C99 允许对二进制流调用 fscanf/fprintf，但它们会做文本格式化转换，不会按内存二进制原样读写结构体；二进制结构体应使用 fread/fwrite。"
+
+    for r in readings:
+        if r["id"] == "fileio-r1":
+            # 移除占位符中直接泄露的标准答案，改为中性示例
+            r["hint"] = "格式：屏幕输出 | 文件最终内容（示例：A B 5 | ABCDEFGH）"
+        elif r["id"] == "paper2-r5" and r["title"].endswith("不变"):
+            r["title"] += "）"
 
     # 严格数量与唯一 ID 断言
     assert len(singles) >= 56 and len(blanks) >= 26 and len(judges) >= 32

@@ -269,6 +269,7 @@ html[data-theme="dark"] .theme-icon-dark { display: inline; }
 .opts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .opts-grid.single-col { grid-template-columns: 1fr; }
 .opt-label { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 13.5px; line-height: 1.5; cursor: pointer; }
+.opt-label > span { white-space: pre-wrap; }
 .opt-label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
 .opt-label.opt-right { border-color: var(--ok-line); background: var(--ok-bg); }
 .opt-label.opt-wrong { border-color: var(--err-line); background: var(--err-bg); }

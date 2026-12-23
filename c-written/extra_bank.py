@@ -298,7 +298,7 @@ EXTRA_BLANK = [
         "id": "ext-b1", "num": 1, "score": 2, "topic": "basic", "difficulty": "easy", "source": "高频错题扩充",
         "stem": "已知 int x = 238;，取其十位数字的表达式为 __________；要把 x 更新为去掉个位后的值，应写复合赋值语句 __________。",
         "blanks": [
-            {"index": 1, "answer": "x / 10 % 10", "accepts": ["x/10%10", "(x / 10) % 10", "(x/10)%10"]},
+            {"index": 1, "answer": "x / 10 % 10", "accepts": ["x/10%10", "(x / 10) % 10", "(x/10)%10", "(x % 100) / 10", "x % 100 / 10"]},
             {"index": 2, "answer": "x /= 10", "accepts": ["x/=10", "x = x / 10", "x=x/10"]},
         ],
         "rawAnswer": "x / 10 % 10 ； x /= 10",
@@ -306,10 +306,10 @@ EXTRA_BLANK = [
     },
     {
         "id": "ext-b2", "num": 2, "score": 2, "topic": "io", "difficulty": "easy", "source": "高频错题扩充",
-        "stem": "若希望先读入整数 n 再跳过回车读入字符 ch，应写 scanf(\"%d __________\", &n, &ch);；若要整行读入 stdin 后去掉末尾可能存在的换行符，常用 str[strcspn(str, \"__________\")] = '\\0';。",
+        "stem": "若希望先读入整数 n 再跳过回车读入字符 ch，应写 scanf(\"%d__________\", &n, &ch);；若要整行读入 stdin 后去掉末尾可能存在的换行符，常用 str[strcspn(str, \"__________\")] = '\\0';。",
         "blanks": [
-            {"index": 1, "answer": " %c", "accepts": ["%c"]},
-            {"index": 2, "answer": "\\r\\n", "accepts": ["\\n", "\\r\\n"]},
+            {"index": 1, "answer": " %c", "accepts": [" %c"], "preserveSpace": True},
+            {"index": 2, "answer": "\\r\\n", "accepts": ["\\n", "\\r\\n", "\\n\\r"]},
         ],
         "rawAnswer": " %c ； \\r\\n（写 \\n 也对）",
         "explanation": "%c 前必须加空格才能跳过空白字符与回车；strcspn(str, \"\\r\\n\") 可同时兼容 Windows 的 CRLF 和 Linux 的 LF。",
@@ -322,6 +322,10 @@ EXTRA_BLANK = [
                 "(y%4==0&&y%100!=0)||(y%400==0)",
                 "y%4==0&&y%100!=0||y%400==0",
                 "(y % 4 == 0 && y % 100 != 0) || y % 400 == 0",
+                "y%400==0||(y%4==0&&y%100!=0)",
+                "(y%400==0)||(y%4==0&&y%100!=0)",
+                "y%400==0||y%4==0&&y%100!=0",
+                "(y%100!=0&&y%4==0)||y%400==0",
             ]},
         ],
         "rawAnswer": "(y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)",
@@ -332,7 +336,7 @@ EXTRA_BLANK = [
         "stem": "比较两个字符串 s1 和 s2 内容是否完全相等，应写 __________ == 0；获取字符串有效字符个数（不含末尾 '\\0'）的函数是 __________。",
         "blanks": [
             {"index": 1, "answer": "strcmp(s1, s2)", "accepts": ["strcmp(s1,s2)", "strcmp(s2, s1)", "strcmp(s2,s1)"]},
-            {"index": 2, "answer": "strlen", "accepts": ["strlen", "strlen(s)", "strlen(s1)"]},
+            {"index": 2, "answer": "strlen", "accepts": ["strlen", "strlen()", "strlen(s)", "strlen(s1)"]},
         ],
         "rawAnswer": "strcmp(s1, s2) ； strlen",
         "explanation": "切忌把 strcmp 写成 strcpy，也不要用 s1 == s2 比较字符数组内容；strlen 计算长度不含 '\\0'。",
@@ -341,7 +345,7 @@ EXTRA_BLANK = [
         "id": "ext-b5", "num": 5, "score": 2, "topic": "array", "difficulty": "mid", "source": "高频错题扩充",
         "stem": "每组多组测试开始前，将整型数组 cnt[100] 所有字节快速清零可调用 __________（需包含 <string.h>）。",
         "blanks": [
-            {"index": 1, "answer": "memset(cnt, 0, sizeof(cnt))", "accepts": ["memset(cnt,0,sizeof(cnt))", "memset"]},
+            {"index": 1, "answer": "memset(cnt, 0, sizeof(cnt))", "accepts": ["memset(cnt,0,sizeof(cnt))", "memset(cnt, 0, 100 * sizeof(int))", "memset(cnt, 0, sizeof(int) * 100)", "memset", "memset()"]},
         ],
         "rawAnswer": "memset(cnt, 0, sizeof(cnt))",
         "explanation": "memset 按字节填充，清零时第三个参数传数组总字节数 sizeof(cnt)；注意不能用 memset 初始化 int 数组为 1！",
@@ -389,7 +393,7 @@ EXTRA_BLANK = [
         "stem": "已知已打开文件指针 fp，将结构数组 s 的 1 个元素（sizeof(Stu) 字节）写入文件时，fwrite 成功返回 __________；若要从当前位置向前退 1 个结构体，最安全偏移应写 __________。",
         "blanks": [
             {"index": 1, "answer": "1", "accepts": ["1"]},
-            {"index": 2, "answer": "-(long)sizeof(Stu)", "accepts": ["-(long)sizeof(Stu)", "-1L*(long)sizeof(Stu)", "-(long)sizeof(struct Stu)"]},
+            {"index": 2, "answer": "-(long)sizeof(Stu)", "accepts": ["-(long)sizeof(Stu)", "-1L*(long)sizeof(Stu)", "-(long)sizeof(struct Stu)", "-1L*(long)sizeof(struct Stu)", "-(long)sizeof(*s)", "-(long)sizeof(s[0])"]},
         ],
         "rawAnswer": "1 ； -(long)sizeof(Stu)",
         "explanation": "fwrite 返回成功写入的数据项个数；sizeof 返回无符号 size_t，直接加负号会溢出成极大正数，务必先强转 long。",
@@ -715,7 +719,7 @@ int main(void) {
         "topic": "pointer",
         "difficulty": "hard",
         "source": "GCC实跑扩充",
-        "title": "动态二维矩阵申请 + 转置 + 主对角线求和 + 逐行释放",
+        "title": "动态二维矩阵申请 + 转置 + 转置后逐行求和 + 逐行释放",
         "description": "程序使用二级指针动态申请 rows × cols 整型矩阵并填入 1..6，打印转置后的列优先求和与释放全部堆内存。预期输出：T0=5 T1=7 T2=9。",
         "scorePerBlank": 2,
         "score": 20,
@@ -725,7 +729,7 @@ int main(void) {
 int **allocMat(int r, int c) {
     int **m = (int **)malloc((size_t)r * sizeof(___(1)___));
     for (int i = 0; i < r; i++) {
-        m[i] = (int *)___(2)___(size_t)c, sizeof(int));
+        m[i] = (int *)___(2)___((size_t)c, sizeof(int));
     }
     return m;
 }

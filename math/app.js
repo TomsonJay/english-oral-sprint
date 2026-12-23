@@ -605,7 +605,7 @@
       .map(
         (st, i) => `
           <div class="step-item">
-            <div class="step-item-head"><span>第 ${i + 1} 步 · ${escHtml(st.title)}</span><span>${st.points} 分</span></div>
+            <div class="step-item-head"><span>第 ${i + 1} 步 · ${mathHtml(st.title)}</span><span>${st.points} 分</span></div>
             <div>${mathHtml(st.content)}</div>
           </div>`
       )
@@ -890,7 +890,10 @@
         exam.selfScores[qid] = val;
         const q = exam.items.find((x) => x.id === qid);
         if (q && val < q.__points * 0.6) addWrong(q);
-        else if (q && val >= q.__points * 0.8) store.masteredIds[q.id] = true;
+        else if (q && val >= q.__points * 0.8) {
+          store.masteredIds[q.id] = true;
+          delete store.wrongIds[q.id];
+        }
         saveStore();
         renderExamContent(exam);
       });
@@ -902,6 +905,12 @@
         if (!q || inp.value === "") return;
         const val = Math.max(0, Math.min(q.__points, Number(inp.value)));
         exam.selfScores[qid] = val;
+        // 与预设分值按钮保持一致：同步更新错题本与已掌握状态
+        if (val < q.__points * 0.6) addWrong(q);
+        else if (val >= q.__points * 0.8) {
+          store.masteredIds[q.id] = true;
+          delete store.wrongIds[q.id];
+        }
         saveStore();
         renderExamContent(exam);
       });
@@ -977,8 +986,10 @@
     activeExam.items.forEach((q) => {
       if (q.__type === "single" || q.__type === "blank") {
         const g = gradeItem(activeExam, q);
-        if (g.status === "ok") store.masteredIds[q.id] = true;
-        else addWrong(q);
+        if (g.status === "ok") {
+          store.masteredIds[q.id] = true;
+          delete store.wrongIds[q.id];
+        } else addWrong(q);
       }
     });
     recalcExamScore(activeExam);
@@ -1164,6 +1175,7 @@
             if (!ok) addWrong(q);
             else {
               store.masteredIds[qid] = true;
+              delete store.wrongIds[qid];
               saveStore();
             }
           }
@@ -1383,7 +1395,7 @@
             parts.push(`<div class="p-q">${head}<div class="p-ans-box"><div class="p-ans-key">答案：${mathHtml(q.answerDisplay || "")} <span style="font-weight:400;color:#555">（${escHtml(ch)}）</span></div><div>解析：${mathHtml(q.analysis || "")}</div></div></div>`);
           } else {
             const stepsHtml = (q.steps || [])
-              .map((st, idx) => `<div class="p-step"><b>第 ${idx + 1} 步 · ${escHtml(st.title)}</b><span class="p-step-pts">（${st.points}分）</span>：${mathHtml(st.content)}</div>`)
+              .map((st, idx) => `<div class="p-step"><b>第 ${idx + 1} 步 · ${mathHtml(st.title)}</b><span class="p-step-pts">（${st.points}分）</span>：${mathHtml(st.content)}</div>`)
               .join("");
             const noteHtml = q.analysisNote ? `<div class="p-note"><b>易错点拨：</b>${mathHtml(q.analysisNote)}</div>` : "";
             parts.push(`<div class="p-q-flow">${head}<div class="p-ans-box"><div class="p-ans-key">参考结论：${mathHtml(q.finalAnswer || "")} <span style="font-weight:400;color:#555">（${escHtml(ch)}）</span></div>${stepsHtml}${noteHtml}</div></div>`);

@@ -189,7 +189,7 @@ EXTRA_LISTENING = [
 EXTRA_CLOZE_CANDIDATES = {
     "bank-u1": {
         "candidates": [
-            ("increasingly", "adv.", "越来越多地", "句首副词修饰整个句子，意为“越来越受到世界关注”。"),
+            ("increasingly", "adv.", "越来越多地", "副词修饰形容词 convinced，feel increasingly convinced 意为“越来越确信”。"),
             ("achievements", "n.", "成就", "与 development 并列，China's great development and achievements。"),
             ("consecutive", "adj.", "连续的", "nine consecutive years 意为“连续九年保持势头”。"),
         ],
@@ -359,14 +359,14 @@ EXTRA_MATCHING = [
         "items": [
             {"id": "ex-m2-1", "num": 1, "answer": "B", "statement": "Careful upgrades modernize wiring and pipes while protecting original roofs and doors.", "explanation": "对应 B 段：install quiet modern plumbing while keeping carved doorways and traditional rooflines intact。"},
             {"id": "ex-m2-2", "num": 2, "answer": "C", "statement": "Rising rents can drive out locals and turn historic lanes into lifeless tourist sets.", "explanation": "对应 C 段：leaving behind an empty movie set designed purely for tourists。"},
-            {"key": "ex-m2-3", "num": 3, "answer": "D", "statement": "Old warehouses and post offices can be creatively converted into theaters or bookstores.", "explanation": "对应 D 段：abandoned cotton warehouse... community theater; former post office... bookstore。"},
-            {"key": "ex-m2-4", "num": 4, "answer": "G", "statement": "Asking residents about real problems like puddles beats building decorative statues.", "explanation": "对应 G 段：ask residents where rain puddles collect... instead of funding unused sculptures。"},
-            {"key": "ex-m2-5", "num": 5, "answer": "F", "statement": "Everyday sounds like bike bells and sizzling pans deepen a resident's sense of home.", "explanation": "对应 F 段：clang of a bike bell, sizzling breakfast pans, and soft evening operas。"},
-            {"key": "ex-m2-6", "num": 6, "answer": "H", "statement": "Simple noise rules and separate café areas protect residents' privacy from tour crowds.", "explanation": "对应 H 段：limiting loud megaphones, and tucking visitor cafés slightly apart。"},
-            {"key": "ex-m2-7", "num": 7, "answer": "I", "statement": "Audio guides narrated by elders bring local brick corners vividly to life.", "explanation": "对应 I 段：QR-code audio walks recorded by retired factory workers and old teachers。"},
+            {"id": "ex-m2-3", "num": 3, "answer": "D", "statement": "Old warehouses and post offices can be creatively converted into theaters or bookstores.", "explanation": "对应 D 段：abandoned cotton warehouse... community theater; former post office... bookstore。"},
+            {"id": "ex-m2-4", "num": 4, "answer": "G", "statement": "Asking residents about real problems like puddles beats building decorative statues.", "explanation": "对应 G 段：ask residents where rain puddles collect... instead of funding unused sculptures。"},
+            {"id": "ex-m2-5", "num": 5, "answer": "F", "statement": "Everyday sounds like bike bells and sizzling pans deepen a resident's sense of home.", "explanation": "对应 F 段：clang of a bike bell, sizzling breakfast pans, and soft evening operas。"},
+            {"id": "ex-m2-6", "num": 6, "answer": "H", "statement": "Simple noise rules and separate café areas protect residents' privacy from tour crowds.", "explanation": "对应 H 段：limiting loud megaphones, and tucking visitor cafés slightly apart。"},
+            {"id": "ex-m2-7", "num": 7, "answer": "I", "statement": "Audio guides narrated by elders bring local brick corners vividly to life.", "explanation": "对应 I 段：QR-code audio walks recorded by retired factory workers and old teachers。"},
             {"id": "ex-m2-8", "num": 8, "answer": "E", "statement": "Narrow shaded lanes slow vehicles and create safe spaces for walking and chatting.", "explanation": "对应 E 段：naturally slow cars down, inviting elderly shoppers to chat... walk safely home。"},
             {"id": "ex-m2-9", "num": 9, "answer": "A", "statement": "Demolishing old streets for glass towers erases the memories that give a city character.", "explanation": "对应 A 段：strips away the memories that give a city its soul。"},
-            {"key": "ex-m2-10", "num": 10, "answer": "J", "statement": "Successful renewal joins past memories with the needs of younger generations.", "explanation": "对应 J 段：grandparents' memories and young people's future ambitions shake hands。"},
+            {"id": "ex-m2-10", "num": 10, "answer": "J", "statement": "Successful renewal joins past memories with the needs of younger generations.", "explanation": "对应 J 段：grandparents' memories and young people's future ambitions shake hands。"},
         ],
         "scorePerItem": 1.5,
         "totalScore": 15,

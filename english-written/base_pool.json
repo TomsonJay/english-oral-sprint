@@ -507,7 +507,7 @@
         {
           "id": "p1-r1-q4",
           "num": 4,
-          "stem": "The underlined phrase 'cognitive offloading' most likely refers to ______.",
+          "stem": "The phrase 'cognitive offloading' in Paragraph 2 most likely refers to ______.",
           "options": {
             "A": "sharing passwords across different devices",
             "B": "transferring mental tasks to external tools",
@@ -1066,7 +1066,7 @@
         },
         {
           "key": "D",
-          "text": "Beyond vocabulary, digital platforms reshape how memory works. When students assume every date, formula, and quote can be searched instantly, they tend to remember *where* to find information rather than memorizing the facts themselves—a shift researchers term the 'Google effect.' Knowing where to search is useful, yet deep creativity still relies on ideas already stored inside our own heads."
+          "text": "Beyond vocabulary, digital platforms reshape how memory works. When students assume every date, formula, and quote can be searched instantly, they tend to remember 'where' to find information rather than memorizing the facts themselves—a shift researchers term the 'Google effect.' Knowing where to search is useful, yet deep creativity still relies on ideas already stored inside our own heads."
         },
         {
           "key": "E",
@@ -1106,7 +1106,7 @@
           "num": 2,
           "answer": "D",
           "statement": "People increasingly recall where facts are stored online rather than the facts themselves.",
-          "explanation": "对应 D 段：remember *where* to find information rather than memorizing the facts themselves。"
+          "explanation": "对应 D 段：remember 'where' to find information rather than memorizing the facts themselves。"
         },
         {
           "id": "p2-m3",

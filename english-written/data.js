@@ -785,7 +785,7 @@ window.ENGLISH_WRITTEN_DATA = {
             "word": "increasingly",
             "pos": "adv.",
             "zh": "越来越多地",
-            "explanation": "句首副词修饰整个句子，意为“越来越受到世界关注”。",
+            "explanation": "副词修饰形容词 convinced，feel increasingly convinced 意为“越来越确信”。",
             "start": 1403,
             "end": 1415
           },
@@ -1537,7 +1537,7 @@ window.ENGLISH_WRITTEN_DATA = {
           {
             "id": "p1-r1-q4",
             "num": 4,
-            "stem": "The underlined phrase 'cognitive offloading' most likely refers to ______.",
+            "stem": "The phrase 'cognitive offloading' in Paragraph 2 most likely refers to ______.",
             "options": {
               "A": "sharing passwords across different devices",
               "B": "transferring mental tasks to external tools",
@@ -2330,7 +2330,7 @@ window.ENGLISH_WRITTEN_DATA = {
           },
           {
             "key": "D",
-            "text": "Beyond vocabulary, digital platforms reshape how memory works. When students assume every date, formula, and quote can be searched instantly, they tend to remember *where* to find information rather than memorizing the facts themselves—a shift researchers term the 'Google effect.' Knowing where to search is useful, yet deep creativity still relies on ideas already stored inside our own heads."
+            "text": "Beyond vocabulary, digital platforms reshape how memory works. When students assume every date, formula, and quote can be searched instantly, they tend to remember 'where' to find information rather than memorizing the facts themselves—a shift researchers term the 'Google effect.' Knowing where to search is useful, yet deep creativity still relies on ideas already stored inside our own heads."
           },
           {
             "key": "E",
@@ -2370,7 +2370,7 @@ window.ENGLISH_WRITTEN_DATA = {
             "num": 2,
             "answer": "D",
             "statement": "People increasingly recall where facts are stored online rather than the facts themselves.",
-            "explanation": "对应 D 段：remember *where* to find information rather than memorizing the facts themselves。"
+            "explanation": "对应 D 段：remember 'where' to find information rather than memorizing the facts themselves。"
           },
           {
             "id": "p2-m3",
@@ -2617,35 +2617,35 @@ window.ENGLISH_WRITTEN_DATA = {
             "explanation": "对应 C 段：leaving behind an empty movie set designed purely for tourists。"
           },
           {
-            "key": "ex-m2-3",
+            "id": "ex-m2-3",
             "num": 3,
             "answer": "D",
             "statement": "Old warehouses and post offices can be creatively converted into theaters or bookstores.",
             "explanation": "对应 D 段：abandoned cotton warehouse... community theater; former post office... bookstore。"
           },
           {
-            "key": "ex-m2-4",
+            "id": "ex-m2-4",
             "num": 4,
             "answer": "G",
             "statement": "Asking residents about real problems like puddles beats building decorative statues.",
             "explanation": "对应 G 段：ask residents where rain puddles collect... instead of funding unused sculptures。"
           },
           {
-            "key": "ex-m2-5",
+            "id": "ex-m2-5",
             "num": 5,
             "answer": "F",
             "statement": "Everyday sounds like bike bells and sizzling pans deepen a resident's sense of home.",
             "explanation": "对应 F 段：clang of a bike bell, sizzling breakfast pans, and soft evening operas。"
           },
           {
-            "key": "ex-m2-6",
+            "id": "ex-m2-6",
             "num": 6,
             "answer": "H",
             "statement": "Simple noise rules and separate café areas protect residents' privacy from tour crowds.",
             "explanation": "对应 H 段：limiting loud megaphones, and tucking visitor cafés slightly apart。"
           },
           {
-            "key": "ex-m2-7",
+            "id": "ex-m2-7",
             "num": 7,
             "answer": "I",
             "statement": "Audio guides narrated by elders bring local brick corners vividly to life.",
@@ -2666,7 +2666,7 @@ window.ENGLISH_WRITTEN_DATA = {
             "explanation": "对应 A 段：strips away the memories that give a city its soul。"
           },
           {
-            "key": "ex-m2-10",
+            "id": "ex-m2-10",
             "num": 10,
             "answer": "J",
             "statement": "Successful renewal joins past memories with the needs of younger generations.",

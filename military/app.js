@@ -110,7 +110,7 @@ function loadCorrections() {
       if (
         typeof a === 'string' &&
         a.length > 0 &&
-        a.length <= q.o.length &&
+        a.length <= (q.multi ? q.o.length : 1) &&
         [...a].every((c) => abc.slice(0, q.o.length).includes(c))
       ) {
         corrections[q.id] = a;
@@ -530,7 +530,13 @@ $('#importFile').onchange = async (e) => {
       for (const [k, v] of Object.entries(data.overrides)) {
         const id = Number(k);
         const q = Q[id];
-        if (q && typeof v === 'string' && v.length > 0 && [...v].every((c) => abc.slice(0, q.o.length).includes(c))) {
+        if (
+          q &&
+          typeof v === 'string' &&
+          v.length > 0 &&
+          v.length <= (q.multi ? q.o.length : 1) &&
+          [...v].every((c) => abc.slice(0, q.o.length).includes(c))
+        ) {
           saveOverride(id, [...new Set([...v])].sort().join(''));
         }
       }
