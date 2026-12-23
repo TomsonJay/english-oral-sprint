@@ -191,57 +191,34 @@
     return [...shuffle(singles), ...shuffle(multis), ...shuffle(judges)];
   }
 
-  /** 根据入口 key 获取试卷元信息 */
+  /** 根据入口 key 获取精简后的试卷元信息（cardTitle/meta 用于首页短卡片，title/sub 用于做题页） */
   function getEntryMeta(key) {
     if (isChapterKey(key)) {
       const mod = modMap.get(key);
-      const chName = mod ? mod.name : key;
+      // 去掉“第X章 ”前缀，只保留编号 + 简洁章节名
+      const shortTitle = mod ? mod.name.replace(/^第\d+章\s*/, "") : key;
       const chNo = mod && mod.chapter ? mod.chapter : key;
-      return {
-        title: `${chName} · 章节测验原卷`,
-        sub: `收录课程 ${chNo} 原卷全部 20 题（每题 5 分，满分 100 分）`,
-        badge: `${chNo} 原卷 · 20 题`,
-        timed: true,
-      };
+      const title = `${chNo} ${shortTitle}`;
+      const meta = "20 题 · 100 分 · 30 分钟";
+      return { title, cardTitle: title, meta, sub: meta, badge: `${chNo} 原卷`, timed: true };
     }
     if (key === "random") {
-      return {
-        title: "全真随机模拟卷",
-        sub: "从 10 章分层均衡抽取 40 单 + 10 多 + 20 判（满分 100 分）",
-        badge: "随机组卷 · 100 分",
-        timed: true,
-      };
+      const meta = "70 题 · 100 分 · 60 分钟";
+      return { title: "全真随机模拟卷", cardTitle: "随机模拟卷", meta, sub: meta, badge: "随机组卷", timed: true };
     }
     if (key === "paperA") {
-      return {
-        title: "固定模考卷 A（综合夯实）",
-        sub: "40 单选 + 10 多选 + 20 判断，覆盖全部 10 章核心考点",
-        badge: "卷 A · 综合",
-        timed: true,
-      };
+      const meta = "70 题 · 100 分 · 60 分钟";
+      return { title: "固定模考卷 A", cardTitle: "模拟卷 A", meta, sub: meta, badge: "卷 A", timed: true };
     }
     if (key === "paperB") {
-      return {
-        title: "固定模考卷 B（进阶辨析）",
-        sub: "与卷 A 零重复的另一套 70 题 100 分全真模拟卷",
-        badge: "卷 B · 进阶",
-        timed: true,
-      };
+      const meta = "70 题 · 100 分 · 60 分钟";
+      return { title: "固定模考卷 B", cardTitle: "模拟卷 B", meta, sub: meta, badge: "卷 B", timed: true };
     }
     if (key === "bank") {
-      return {
-        title: "全库 200 题分章专项刷",
-        sub: "包含 10 章测验全库 200 题及本地自定义导入题，可按章与题型筛选",
-        badge: "全库专项",
-        timed: false,
-      };
+      const meta = `${getAllQuestions().length} 题 · 不限时`;
+      return { title: "全库专项刷题", cardTitle: "全库刷题", meta, sub: meta, badge: "全库专项", timed: false };
     }
-    return {
-      title: "错题本专项重练",
-      sub: "集中攻克做错过的题目，答对后可手动移出错题本",
-      badge: "错题重练",
-      timed: false,
-    };
+    return { title: "错题本", cardTitle: "错题本", meta: "不限时", sub: "不限时", badge: "错题重练", timed: false };
   }
 
   /** 读取或初始化指定入口会话 */
@@ -379,8 +356,9 @@
 
     const cards = ["random", "paperA", "paperB", "bank"];
     const totalAll = getAllQuestions().length;
-    $("headerSub").textContent = `10 章章节测验全库 · ${totalAll} 题可用`;
+    $("headerSub").textContent = "10 章 · 200 题";
 
+    // 精简综合练习卡片：只保留标题、状态、一行短信息与按钮
     $("paperGrid").innerHTML = cards.map((key) => {
       const meta = getEntryMeta(key);
       const s = getSession(key);
@@ -391,50 +369,40 @@
           const q = getQuestionMap().get(id);
           return q && isAnswered(q, s.answers[id]);
         }).length;
-        statusText = `进行中 ${answeredCount}/${s.questionIds.length}`;
+        statusText = `${answeredCount}/${s.questionIds.length}`;
       } else if (s.bestScore != null && key !== "bank") {
-        statusText = `最高 ${s.bestScore} 分`;
+        statusText = `${s.bestScore} 分`;
         doneCls = " done";
       } else if (key === "bank") {
         const revCount = Object.keys(s.revealed || {}).length;
-        statusText = revCount > 0 ? `已练 ${revCount}/${totalAll}` : `共 ${totalAll} 题`;
+        statusText = revCount > 0 ? `${revCount}/${totalAll}` : "待开始";
         if (revCount > 0) doneCls = " done";
       }
 
-      const tags = key === "bank"
-        ? [`10 章 200 题库`, `自定义 ${store.customQuestions.length} 题`, `章节/题型筛选`]
-        : [`40 单 + 10 多 + 20 判`, `满分 100 分`, `60 分钟`];
-
       const primaryBtnText = s.phase === "running"
-        ? "继续作答"
-        : (key === "bank" ? "进入专项刷" : (s.phase === "finished" ? "查看解析" : "开始挑战"));
+        ? "继续"
+        : (key === "bank" ? "进入" : (s.phase === "finished" ? "查看" : "开始"));
 
       return `
         <article class="paper-card">
           <div class="paper-card-head">
-            <span class="diff-badge">${escHtml(meta.badge)}</span>
+            <h3>${escHtml(meta.cardTitle)}</h3>
             <span class="score-badge${doneCls}">${escHtml(statusText)}</span>
           </div>
-          <h3>${escHtml(meta.title)}</h3>
-          <p>${escHtml(meta.sub)}</p>
-          <div class="paper-meta">
-            ${tags.map((t) => `<span>${escHtml(t)}</span>`).join("")}
-          </div>
+          <span class="paper-line">${escHtml(meta.meta)}</span>
           <div class="paper-card-foot">
-            <button type="button" class="btn btn-primary" data-open-entry="${key}">${primaryBtnText}</button>
-            ${key === "random" ? `<button type="button" class="btn btn-ghost" data-reroll-entry="random">换一组新题</button>` : ""}
+            <button type="button" class="btn btn-sm btn-primary" data-open-entry="${key}">${primaryBtnText}</button>
+            ${key === "random" ? `<button type="button" class="btn btn-sm btn-ghost" data-reroll-entry="random">换一组</button>` : ""}
           </div>
         </article>`;
     }).join("");
 
-    // 渲染 10 张章节原卷直达卡片
+    // 精简 10 张章节原卷卡片：只留编号、状态与去掉“第X章 ”前缀的短标题
     const qMap = getQuestionMap();
     $("chapterGrid").innerHTML = DATA.modules.map((m) => {
       const s = getSession(m.id);
       const ids = s.questionIds;
-      const sc = ids.filter((id) => (qMap.get(id) || {}).type === "single").length;
-      const mc = ids.filter((id) => (qMap.get(id) || {}).type === "multi").length;
-      const jc = ids.filter((id) => (qMap.get(id) || {}).type === "judge").length;
+      const shortTitle = m.name.replace(/^第\d+章\s*/, "");
       let stText = "待开始";
       let stCls = "";
       if (s.phase === "running") {
@@ -453,17 +421,16 @@
             <span class="chapter-tag">${escHtml(m.chapter || m.id)}</span>
             <span class="chapter-status${stCls}">${escHtml(stText)}</span>
           </div>
-          <span class="chapter-title">${escHtml(m.name)}</span>
-          <span class="chapter-meta">${sc}单 · ${mc}多 · ${jc}判（100分）</span>
+          <span class="chapter-title">${escHtml(shortTitle)}</span>
         </button>`;
     }).join("");
 
-    // 更新错题本与自定义题库按钮提示
+    // 工具胶囊只显示数字角标，数量为 0 时自动隐藏
     const validWrong = store.wrongIds.filter((id) => getQuestionMap().has(id));
-    $("wrongBookCount").textContent = validWrong.length > 0
-      ? `当前 ${validWrong.length} 道待巩固错题，点击开练`
-      : "太棒了！暂无待巩固错题";
-    $("customCountBadge").textContent = `可追加自制笔记题（当前 ${store.customQuestions.length} 题）`;
+    $("wrongBookCount").textContent = String(validWrong.length);
+    $("wrongBookCount").classList.toggle("hidden", validWrong.length === 0);
+    $("customCountBadge").textContent = String(store.customQuestions.length);
+    $("customCountBadge").classList.toggle("hidden", store.customQuestions.length === 0);
   }
 
   // ---------------------- 倒计时控制 ----------------------
@@ -685,8 +652,8 @@
           const unitPts = getQuestionPoints(q, activeKey);
           chunks.push(`
             <div class="section-head">
-              <h3>${TYPE_LABELS[q.type]}（共 ${cnt} 题，每题 ${unitPts} 分）</h3>
-              <span>${q.type === "multi" ? "全部选对得满分，漏选/错选/多选得 0 分" : "选出最恰当的一项"}</span>
+              <h3>${TYPE_LABELS[q.type]} · ${cnt} 题 · 每题 ${unitPts} 分</h3>
+              ${q.type === "multi" ? "<span>全对才得分</span>" : ""}
             </div>`);
         }
 
@@ -750,17 +717,19 @@
                 ${showRemoveWrongBtn ? `<button type="button" class="btn btn-sm btn-ghost" data-remove-wrong="${escHtml(q.id)}">已掌握，移出错题本</button>` : ""}
               </div>
               <div>${escHtml(q.explanation || "本原题未附带解析，请结合上方正确答案与考点记忆。")}</div>
+              ${q.kp ? `<div class="exp-kp">考点：${escHtml(q.kp)}</div>` : ""}
             </div>`;
         }
 
+        // 单章原卷里每题都属同一章，隐藏重复的章节标签；考点标签统一挪进解析区减少视觉干扰
+        const showModTag = !isChapterKey(activeKey);
         chunks.push(`
           <article class="q-card${cardCls}" id="card_${escHtml(q.id)}">
             <div class="q-head">
               <div class="q-badges">
                 <span class="q-num">#${origIdx + 1}</span>
                 <span class="q-type-tag">${TYPE_LABELS[q.type]}</span>
-                <span class="q-mod-tag">${escHtml(modName)}</span>
-                ${q.kp ? `<span class="q-kp-tag">${escHtml(q.kp)}</span>` : ""}
+                ${showModTag ? `<span class="q-mod-tag">${escHtml(modName)}</span>` : ""}
                 <span class="q-score-tag">${getQuestionPoints(q, activeKey)} 分</span>
               </div>
               <div class="q-actions">

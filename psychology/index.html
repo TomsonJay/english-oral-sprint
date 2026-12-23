@@ -43,7 +43,7 @@
         <span class="brand-badge">心·考</span>
         <span class="brand-text">
           <strong>大学生心理健康模拟考场</strong>
-          <span id="headerSub">10 章章节测验全库 · 共 200 题（83 单 + 41 多 + 76 判）</span>
+          <span id="headerSub">10 章 · 200 题</span>
         </span>
       </button>
 
@@ -67,84 +67,56 @@
   </header>
 
   <main class="page-wrap">
-    <!-- ============ 视图 1：选卷、专项与工具入口页 ============ -->
+    <!-- ============ 视图 1：精简版选卷首页 ============ -->
     <section id="viewStart" class="view">
+      <!-- 精简标题区：只保留标题和一行简介 -->
       <div class="hero">
-        <span class="hero-kicker">收录课程 1.6–10.6 全部 10 章章节测验 · 共 200 题（仅限本地自用复习）</span>
-        <h1>大学生心理健康教育模拟考场</h1>
-        <p>完整收录第 1–10 章全部测验原题（83 单选 + 41 多选 + 76 判断，兼容 4–6 选项）。支持均衡随机 100 分综合卷、两套零重复模拟卷、10 章原卷直达、全库分章刷题、错题重练与本地自定义题库导入。</p>
+        <h1>大学生心理健康模拟考场</h1>
+        <p>10 章 · 200 题 · 进度自动保存在本机</p>
       </div>
 
-      <!-- 做题模式单选切换：模拟考试 / 刷题解析 -->
+      <!-- 做题模式：紧凑胶囊切换，不放说明文字 -->
       <div class="mode-selector" role="radiogroup" aria-label="选择做题模式">
         <label class="mode-card" id="modeExamLabel">
           <input type="radio" name="runMode" value="exam" checked />
-          <span class="mode-card-body">
-            <strong>⏱️ 模拟考试模式</strong>
-            <span>60 分钟倒计时，交卷后统一出分、评级并展开 10 大模块薄弱度诊断</span>
-          </span>
+          <span class="mode-card-body"><strong>⏱️ 模拟考试</strong></span>
         </label>
         <label class="mode-card" id="modePracticeLabel">
           <input type="radio" name="runMode" value="practice" />
-          <span class="mode-card-body">
-            <strong>📘 刷题解析模式</strong>
-            <span>不限时，每题自带“核对答案与解析”按钮，适合随做随记考点</span>
-          </span>
+          <span class="mode-card-body"><strong>📘 刷题解析</strong></span>
         </label>
       </div>
 
-      <!-- 4 张核心入口卡片（随机卷 / 卷 A / 卷 B / 全库分模块专项刷），由 app.js 渲染 -->
-      <div id="paperGrid" class="paper-grid" aria-label="试卷与练习列表"></div>
+      <!-- 综合练习：4 张精简卡片，由 app.js 渲染 -->
+      <h2 class="block-title">综合练习</h2>
+      <div id="paperGrid" class="paper-grid" aria-label="综合练习"></div>
 
-      <!-- 10 章原卷直达区（每章 20 题 / 每题 5 分 = 100 分，30 分钟） -->
+      <!-- 章节原卷：10 张精简卡片 -->
       <section class="chapter-section" aria-labelledby="chapterSectionTitle">
         <div class="chapter-section-head">
-          <h2 id="chapterSectionTitle">📚 10 章原卷直达（每章 20 题 · 满分 100 分）</h2>
-          <span>按原章节测验顺序逐章巩固，每题 5 分，限时 30 分钟</span>
+          <h2 id="chapterSectionTitle" class="block-title">章节原卷</h2>
+          <span>每章 20 题 · 30 分钟</span>
         </div>
-        <div id="chapterGrid" class="chapter-grid" aria-label="十章原卷入口"></div>
+        <div id="chapterGrid" class="chapter-grid" aria-label="章节原卷入口"></div>
       </section>
 
-      <!-- 快捷工具条：错题本 / 考点速记 / 导入自定义题库 -->
+      <!-- 工具按钮：一行三个胶囊按钮，数字角标 -->
       <div class="tool-strip" aria-label="快捷工具">
-        <button type="button" class="tool-btn" id="btnWrongBook">
-          <span class="tool-icon" aria-hidden="true">❌</span>
-          <span class="tool-text">
-            <strong>错题本专项重练</strong>
-            <span id="wrongBookCount">当前 0 道待巩固错题</span>
-          </span>
-        </button>
-        <button type="button" class="tool-btn" id="btnOpenGuide">
-          <span class="tool-icon" aria-hidden="true">📖</span>
-          <span class="tool-text">
-            <strong>10 大模块高频考点速记</strong>
-            <span>考前 5 分钟快速过一遍核心理论</span>
-          </span>
-        </button>
-        <button type="button" class="tool-btn" id="btnOpenImport">
-          <span class="tool-icon" aria-hidden="true">📥</span>
-          <span class="tool-text">
-            <strong>导入自定义题库（JSON）</strong>
-            <span id="customCountBadge">可追加自制笔记题（当前 0 题）</span>
-          </span>
-        </button>
+        <button type="button" class="tool-btn" id="btnWrongBook">❌ 错题本 <span id="wrongBookCount" class="count-badge hidden">0</span></button>
+        <button type="button" class="tool-btn" id="btnOpenGuide">📖 考点速记</button>
+        <button type="button" class="tool-btn" id="btnOpenImport">📥 导入题库 <span id="customCountBadge" class="count-badge hidden">0</span></button>
       </div>
 
-      <!-- 底部三列规则说明 -->
-      <section class="tips-bar" aria-label="使用说明">
-        <div class="tip-item">
-          <strong>题型与满分规则</strong>
-          综合模拟卷 70 题 / 100 分（60 分钟）：单选 40×1.5 + 多选 10×2 + 判断 20×1；单章原卷 20 题 / 100 分（每题 5 分，30 分钟）。
-        </div>
-        <div class="tip-item">
-          <strong>多选判分说明</strong>
-          采用高校机考主流规则：多选题必须与标准答案完全一致才得分，错选、漏选或多选均得 0 分（支持 A–F 多选）。
-        </div>
-        <div class="tip-item">
-          <strong>纯本地隐私保存</strong>
-          所有答卷草稿、成绩、标疑、错题本与导入的自定义题目仅存在浏览器 localStorage（键 <code>psychology_exam_v2</code>）。
-        </div>
-      </section>
+      <!-- 评分规则默认折叠，需要时再展开 -->
+      <details class="help-details">
+        <summary>评分规则</summary>
+        <ul>
+          <li>综合卷 70 题 / 100 分：单选 1.5 分、多选 2 分、判断 1 分</li>
+          <li>章节原卷 20 题，每题 5 分</li>
+          <li>多选必须全对才得分</li>
+          <li>记录只保存在本浏览器</li>
+        </ul>
+      </details>
     </section>
 
     <!-- ============ 视图 2：做题与批改诊断页 ============ -->
@@ -186,11 +158,11 @@
             <span>仅看标疑</span>
           </label>
           <button type="button" class="btn btn-sm btn-ghost" id="btnToggleChecklist">考点速记</button>
-          <button type="button" class="btn btn-sm btn-ghost hidden" id="btnReroll">重新抽卷</button>
+          <button type="button" class="btn btn-sm btn-ghost hidden" id="btnReroll">换一组</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnPrintPaper">🖨️ 打印试卷</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnPrintAnswer">📋 打印答案</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
-          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做本卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出</button>
+          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做</button>
         </div>
       </div>
 
