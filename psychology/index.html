@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- 声明同时支持浅色与深色方案，配合紧随其后的短脚本防止首屏闪烁（FOUC） -->
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var _t = localStorage.getItem("portal_theme");
+      var _m = document.querySelector('meta[name="color-scheme"]');
+      if (_m) _m.content = (_t === "dark" || _t === "light") ? _t : "light dark";
+      if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t);
+    } catch (e) {}
+  </script>
+  <meta name="theme-color" content="#0d9488" />
+  <title>大学生心理健康教育 · 模拟考场</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部粘性总栏：七科快捷导航 + 考试信息与操作 -->
+  <header class="topbar">
+    <div class="portal-bar">
+      <div class="portal-bar-inner">
+        <nav class="portal-links" aria-label="八科导航">
+          <a class="portal-chip" href="../index.html">← 总站</a>
+          <a class="portal-chip" href="../english/index.html">🎙️ 英语口语</a>
+          <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
+          <a class="portal-chip" href="../c-written/index.html">📘 C笔试</a>
+          <a class="portal-chip" href="../c-exam/index.html">💻 C上机</a>
+          <a class="portal-chip" href="./index.html" aria-current="page">🧠 心理健康</a>
+          <a class="portal-chip" href="../culture/index.html">📖 思想素养</a>
+          <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
+          <a class="portal-chip" href="../math/index.html">∫ 高等数学</a>
+        </nav>
+        <span class="portal-tag">期末八科备考云端站 · 纯静态</span>
+      </div>
+    </div>
+
+    <div class="header-inner">
+      <button type="button" class="brand" id="btnGoHome" aria-label="返回心理健康选卷首页">
+        <span class="brand-badge">心·考</span>
+        <span class="brand-text">
+          <strong>大学生心理健康模拟考场</strong>
+          <span id="headerSub">教育部标准 10 大模块 · 180 题原创库</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <span id="examModeBadge" class="mode-pill hidden"></span>
+        <div id="timerBox" class="timer-pill hidden" role="timer" aria-live="off">
+          <span class="timer-dot" aria-hidden="true"></span>
+          <span id="timerText">60:00</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost hidden" id="btnToggleSheet" aria-controls="sheetAside" aria-expanded="false">答题卡</button>
+        <button type="button" class="btn btn-sm btn-primary hidden" id="btnSubmitTop">交卷评分</button>
+        <!-- 双态主题切换按钮：保留两套图标与无障碍提示，由 CSS 按生效配色隐藏非当前态 -->
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="切换浅色或深色主题" title="切换浅色/深色主题">
+          <span class="theme-icon-light" aria-hidden="true">🌙</span>
+          <span class="theme-icon-dark" aria-hidden="true">☀️</span>
+          <span class="sr-only theme-text-light">切换为深色主题</span>
+          <span class="sr-only theme-text-dark">切换为浅色主题</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- ============ 视图 1：选卷、专项与工具入口页 ============ -->
+    <section id="viewStart" class="view">
+      <div class="hero">
+        <span class="hero-kicker">依据教育部《普通高等学校学生心理健康教育课程教学基本要求》原创命制 · 零外链秒开</span>
+        <h1>大学生心理健康教育模拟考场</h1>
+        <p>完整覆盖心理健康标准、大学适应、自我意识、人格、情绪 ABC、人际沟通、恋爱与性健康、学习生涯、压力网络与危机干预 10 大模块。支持均衡随机抽卷、两套 100 分固定模拟卷、分模块刷题、错题重练与本地自定义题库导入。</p>
+      </div>
+
+      <!-- 做题模式单选切换：模拟考试 / 刷题解析 -->
+      <div class="mode-selector" role="radiogroup" aria-label="选择做题模式">
+        <label class="mode-card" id="modeExamLabel">
+          <input type="radio" name="runMode" value="exam" checked />
+          <span class="mode-card-body">
+            <strong>⏱️ 模拟考试模式</strong>
+            <span>60 分钟倒计时，交卷后统一出分、评级并展开 10 大模块薄弱度诊断</span>
+          </span>
+        </label>
+        <label class="mode-card" id="modePracticeLabel">
+          <input type="radio" name="runMode" value="practice" />
+          <span class="mode-card-body">
+            <strong>📘 刷题解析模式</strong>
+            <span>不限时，每题自带“核对答案与解析”按钮，适合随做随记考点</span>
+          </span>
+        </label>
+      </div>
+
+      <!-- 4 张核心入口卡片（随机卷 / 卷 A / 卷 B / 全库分模块专项刷），由 app.js 渲染 -->
+      <div id="paperGrid" class="paper-grid" aria-label="试卷与练习列表"></div>
+
+      <!-- 快捷工具条：错题本 / 考点速记 / 导入自定义题库 -->
+      <div class="tool-strip" aria-label="快捷工具">
+        <button type="button" class="tool-btn" id="btnWrongBook">
+          <span class="tool-icon" aria-hidden="true">❌</span>
+          <span class="tool-text">
+            <strong>错题本专项重练</strong>
+            <span id="wrongBookCount">当前 0 道待巩固错题</span>
+          </span>
+        </button>
+        <button type="button" class="tool-btn" id="btnOpenGuide">
+          <span class="tool-icon" aria-hidden="true">📖</span>
+          <span class="tool-text">
+            <strong>10 大模块高频考点速记</strong>
+            <span>考前 5 分钟快速过一遍核心理论</span>
+          </span>
+        </button>
+        <button type="button" class="tool-btn" id="btnOpenImport">
+          <span class="tool-icon" aria-hidden="true">📥</span>
+          <span class="tool-text">
+            <strong>导入自定义题库（JSON）</strong>
+            <span id="customCountBadge">可追加自制笔记题（当前 0 题）</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- 底部三列规则说明 -->
+      <section class="tips-bar" aria-label="使用说明">
+        <div class="tip-item">
+          <strong>题型与满分规则</strong>
+          模拟卷共 70 题 / 100 分：单选 40×1.5=60 分 + 多选 10×2=20 分 + 判断 20×1=20 分，覆盖 10 大模块。
+        </div>
+        <div class="tip-item">
+          <strong>多选判分说明</strong>
+          采用高校机考主流规则：多选题必须与标准答案完全一致才得 2 分，错选、漏选或多选均得 0 分。
+        </div>
+        <div class="tip-item">
+          <strong>纯本地隐私保存</strong>
+          所有答卷草稿、成绩、标疑、错题本与导入的自定义题目仅存在浏览器 localStorage（键 <code>psychology_exam_v1</code>）。
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ 视图 2：做题与批改诊断页 ============ -->
+    <section id="viewExam" class="view hidden">
+      <!-- 交卷后成绩与 10 模块诊断横幅 -->
+      <div id="resultBanner" class="result-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- 试卷顶部工具栏 -->
+      <div class="exam-toolbar">
+        <div class="toolbar-left">
+          <h2 id="activePaperTitle"></h2>
+          <p id="activePaperSub" class="muted"></p>
+        </div>
+        <div class="toolbar-controls">
+          <!-- 仅在“全库专项刷 / 错题本”模式显示筛选下拉 -->
+          <div id="drillFilters" class="drill-filters hidden">
+            <label class="filter-select-wrap">
+              <span class="sr-only">按模块筛选</span>
+              <select id="selModule" class="filter-select" aria-label="按模块筛选">
+                <option value="all">全部模块</option>
+              </select>
+            </label>
+            <label class="filter-select-wrap">
+              <span class="sr-only">按题型筛选</span>
+              <select id="selType" class="filter-select" aria-label="按题型筛选">
+                <option value="all">全部题型</option>
+                <option value="single">单选题</option>
+                <option value="multi">多选题</option>
+                <option value="judge">判断题</option>
+              </select>
+            </label>
+          </div>
+          <label class="filter-toggle">
+            <input type="checkbox" id="chkWrongOnly" />
+            <span>仅看错题</span>
+          </label>
+          <label class="filter-toggle">
+            <input type="checkbox" id="chkFlagOnly" />
+            <span>仅看标疑</span>
+          </label>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnToggleChecklist">考点速记</button>
+          <button type="button" class="btn btn-sm btn-ghost hidden" id="btnReroll">重新抽卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
+          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做本卷</button>
+        </div>
+      </div>
+
+      <!-- 可折叠 10 大模块核心考点速记面板 -->
+      <div id="checklistPanel" class="checklist-panel hidden"></div>
+
+      <!-- 主双栏布局：左侧试题区 + 右侧粘性答题卡 -->
+      <div class="exam-layout">
+        <div id="questionsContainer" class="questions-col"></div>
+
+        <aside id="sheetAside" class="sheet-col" aria-label="答题卡导航">
+          <div class="sheet-card">
+            <div class="sheet-head">
+              <strong>答题卡</strong>
+              <span id="sheetProgressText" class="muted small">0 / 0</span>
+              <button type="button" class="sheet-close-btn" id="btnCloseSheet" aria-label="关闭答题卡">✕</button>
+            </div>
+            <progress id="sheetProgressBar" class="sheet-progress" max="100" value="0">0%</progress>
+            <div id="sheetGridWrap" class="sheet-groups"></div>
+            <div class="sheet-legend">
+              <span><i class="dot dot-answered"></i>已答</span>
+              <span><i class="dot dot-flag"></i>标疑</span>
+              <span><i class="dot dot-right"></i>正确</span>
+              <span><i class="dot dot-wrong"></i>有误</span>
+            </div>
+            <div class="sheet-footer">
+              <button type="button" class="btn btn-primary btn-block" id="btnSubmitSheet">交卷并评分</button>
+              <button type="button" class="btn btn-ghost btn-block hidden" id="btnRetakeSheet">清空并重做</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- 原生模态确认对话框：交卷确认 -->
+  <dialog id="dlgSubmit" class="modal-dialog" closedby="any" aria-labelledby="dlgSubmitTitle">
+    <h2 id="dlgSubmitTitle" class="modal-title">确认交卷评分？</h2>
+    <p id="dlgSubmitMsg" class="modal-body"></p>
+    <form method="dialog" class="modal-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>继续作答</button>
+      <button value="confirm" class="btn btn-primary">确认交卷</button>
+    </form>
+  </dialog>
+
+  <!-- 原生模态确认对话框：重做/清空本卷确认 -->
+  <dialog id="dlgReset" class="modal-dialog" closedby="any" aria-labelledby="dlgResetTitle">
+    <h2 id="dlgResetTitle" class="modal-title">清空本卷作答并重做？</h2>
+    <p class="modal-body">当前试卷的作答草稿、标疑与本次批改结果将被清空（历史最高分与错题本仍会保留）。</p>
+    <form method="dialog" class="modal-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>取消</button>
+      <button value="reset" class="btn btn-danger">确认清空重做</button>
+    </form>
+  </dialog>
+
+  <!-- 原生模态对话框：导入与管理自定义本地题库（JSON） -->
+  <dialog id="dlgImport" class="modal-dialog modal-wide" closedby="any" aria-labelledby="dlgImportTitle">
+    <div class="modal-head-row">
+      <h2 id="dlgImportTitle" class="modal-title">导入本地自定义题库（JSON）</h2>
+      <form method="dialog">
+        <button value="close" class="icon-close-btn" aria-label="关闭导入窗口">✕</button>
+      </form>
+    </div>
+    <p class="modal-body">
+      你可以把课堂笔记、自制复习题整理为 JSON 数组粘贴到下方，或选择本地 <code>.json</code> 文件追加。所有自定义题目仅存储在当前浏览器本地，并自动并入“全库分模块专项刷”。
+      <strong id="importCountInfo">当前已导入 0 道自定义题。</strong>
+    </p>
+
+    <div class="import-actions-row">
+      <button type="button" class="btn btn-sm btn-ghost" id="btnFillSample">填入示例 JSON 模板</button>
+      <label class="btn btn-sm btn-ghost file-pick-label">
+        选择本地 .json 文件
+        <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
+      </label>
+      <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnClearCustom">清空自定义题</button>
+    </div>
+
+    <label for="importJsonText" class="sr-only">自定义题库 JSON 内容</label>
+    <textarea id="importJsonText" class="import-textarea" rows="10" placeholder='粘贴 JSON 数组，每题含 type ("single"|"multi"|"judge")、stem、options、answer、explanation'></textarea>
+    <p id="importErrorMsg" class="import-error hidden" role="alert"></p>
+
+    <div class="modal-actions">
+      <form method="dialog">
+        <button value="cancel" class="btn btn-ghost">关闭</button>
+      </form>
+      <button type="button" class="btn btn-primary" id="btnDoImport">校验并追加导入</button>
+    </div>
+  </dialog>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 先加载纯静态题库数据，再加载主逻辑脚本 -->
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

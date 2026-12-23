@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- 声明支持浅/深色方案，并通过内联短脚本避免首屏主题闪烁 -->
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      // 优先读取全站统一主题键 portal_theme，其次兼容旧版 culture_sprint_v1.theme
+      var _t = localStorage.getItem("portal_theme");
+      if (_t !== "dark" && _t !== "light") {
+        var _raw = localStorage.getItem("culture_sprint_v1");
+        if (_raw) {
+          var _d = JSON.parse(_raw);
+          if (_d && (_d.theme === "dark" || _d.theme === "light")) _t = _d.theme;
+        }
+      }
+      var _m = document.querySelector('meta[name="color-scheme"]');
+      if (_m) _m.content = (_t === "dark" || _t === "light") ? _t : "light dark";
+      if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t);
+    } catch (e) {}
+  </script>
+  <meta name="theme-color" content="#be123c" />
+  <title>大学生思想文化素养 · 期末冲刺台</title>
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部粘性总栏：上方为全站六科互通栏，下方为本科模块导航 -->
+  <header class="topbar">
+    <div class="portal-bar">
+      <div class="portal-bar-inner">
+        <nav class="portal-links" aria-label="八科导航">
+          <a class="portal-chip" href="../index.html">← 总站</a>
+          <a class="portal-chip" href="../english/index.html">🎙️ 英语口语</a>
+          <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
+          <a class="portal-chip" href="../c-written/index.html">📘 C笔试</a>
+          <a class="portal-chip" href="../c-exam/index.html">💻 C上机</a>
+          <a class="portal-chip" href="../psychology/index.html">🧠 心理健康</a>
+          <a class="portal-chip" href="./index.html" aria-current="page">📖 思想素养</a>
+          <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
+          <a class="portal-chip" href="../math/index.html">∫ 高等数学</a>
+        </nav>
+        <span class="portal-tag">八科期末备考云端站</span>
+      </div>
+    </div>
+
+    <div class="topbar-inner">
+      <button type="button" class="brand" data-do="home" aria-label="返回思想文化素养总览">
+        <span class="brand-badge" id="logo" aria-hidden="true"></span>
+        <span class="brand-text">
+          <strong>思想文化素养冲刺台</strong>
+          <small>3 类题型 · 567 道题</small>
+        </span>
+      </button>
+
+      <!-- 本科桌面端导航（由 app.js 精确渲染到 .desktop-nav，避免误覆盖上方 .portal-links） -->
+      <nav class="desktop-nav" aria-label="思想文化素养主导航"></nav>
+
+      <div class="topbar-actions">
+        <span id="count" class="mini-progress" title="已练习进度"></span>
+        <button type="button" id="theme" class="icon-btn" data-do="theme" aria-label="切换浅色/深色主题" title="切换浅色/深色主题"></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="main"></main>
+
+  <!-- 手机端底部固定导航栏 -->
+  <nav class="mobile" aria-label="移动端底部导航"></nav>
+
+  <!-- 通用原生模态对话框（答题卡 / 题库检索 / 练习小结） -->
+  <dialog id="dialog" class="dialog"></dialog>
+
+  <!-- 隐藏的 JSON 导入选择器 -->
+  <input type="file" id="upload" accept=".json,application/json" hidden />
+
+  <!-- 底部轻量提示条 -->
+  <div role="status" aria-live="polite" hidden id="toast"></div>
+
+  <!-- 先加载纯静态题库，再加载应用逻辑（兼容双击 file:// 与静态托管） -->
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
