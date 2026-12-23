@@ -689,6 +689,8 @@
             <div class="muted small" style="margin-top:3px">${escHtml(ex.createdAt)} · ${escHtml(ex.strategyLabel)}${ex.hasDynamic ? " · 含现场动态题" : ""}</div>
           </div>
           <div class="hist-actions">
+            <button type="button" class="btn btn-sm btn-ghost" data-print-paper-hist="${ex.id}">🖨️ 试卷</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-print-ans-hist="${ex.id}">📋 答案</button>
             <button type="button" class="btn btn-sm btn-primary" data-open-hist="${ex.id}">${done ? "复盘解析" : "继续作答"}</button>
             <button type="button" class="btn btn-sm btn-ghost danger-text" data-del-hist="${ex.id}">删除</button>
           </div>
@@ -707,6 +709,19 @@
         saveStore();
         renderStartView();
         showToast("已删除该条历史试卷");
+      });
+    });
+    // 历史列表支持一键打印空白试卷或参考答案
+    list.querySelectorAll("[data-print-paper-hist]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ex = store.examHistory.find((x) => x.id === btn.dataset.printPaperHist);
+        if (ex) printCExam(ex, "paper");
+      });
+    });
+    list.querySelectorAll("[data-print-ans-hist]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ex = store.examHistory.find((x) => x.id === btn.dataset.printAnsHist);
+        if (ex) printCExam(ex, "answer");
       });
     });
   }
@@ -1108,6 +1123,113 @@
     $("btnToggleSheet").setAttribute("aria-expanded", "false");
   });
 
+  // ---------------------- C 语言笔试打印试卷 / 打印答案 ----------------------
+  function printCExam(ex, mode) {
+    if (!ex || !window.EXAM_PRINT) {
+      showToast("打印模块未加载，请刷新页面重试");
+      return;
+    }
+    const isAns = mode === "answer";
+    const parts = [];
+
+    // 答案模式顶部先输出单选 / 判断快速核对总表
+    if (isAns) {
+      const cells = [];
+      (ex.single || []).forEach((q) => cells.push(`<div class="p-ans-cell"><b>单${q.paperNum}.</b> ${escHtml(q.answer)}</div>`));
+      (ex.judge || []).forEach((q) => cells.push(`<div class="p-ans-cell"><b>判${q.paperNum}.</b> ${q.answer === "T" ? "√" : "×"}</div>`));
+      if (cells.length) {
+        parts.push(`<div class="p-ans-grid-wrap"><div class="p-ans-grid-title">客观选择与判断题答案速查表</div><div class="p-ans-grid">${cells.join("")}</div></div>`);
+      }
+    }
+
+    // 一、单项选择题
+    if (ex.single && ex.single.length) {
+      parts.push(`<div class="p-sec-title">一、单项选择题（共 ${ex.single.length} 题，每题 2 分，共 ${ex.single.length * 2} 分）</div>`);
+      ex.single.forEach((q) => {
+        const stem = `<p class="p-stem"><b class="p-no">${q.paperNum}.</b>${escHtml(q.stem)}</p>`;
+        const code = q.code ? `<pre class="p-code">${escHtml(q.code)}</pre>` : "";
+        if (!isAns) {
+          const maxLen = Math.max(...Object.values(q.options).map((v) => String(v).length));
+          const optCls = maxLen <= 14 ? "p-opts-2" : "p-opts";
+          const opts = ["A", "B", "C", "D"].map((k) => `<div class="p-opt"><b>${k}.</b> ${escHtml(q.options[k])}</div>`).join("");
+          parts.push(`<div class="p-q">${stem}${code}<div class="${optCls}">${opts}</div></div>`);
+        } else {
+          parts.push(`<div class="p-q">${stem}${code}<div class="p-ans-box"><div class="p-ans-key">答案：${escHtml(q.answer)}. ${escHtml(q.options[q.answer])}</div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+    }
+
+    // 二、填空题
+    if (ex.blank && ex.blank.length) {
+      parts.push(`<div class="p-sec-title">二、填空题（共 ${ex.blank.length} 题，每题 2 分，共 ${ex.blank.length * 2} 分）</div>`);
+      ex.blank.forEach((q) => {
+        const stem = `<p class="p-stem"><b class="p-no">${q.paperNum}.</b>${escHtml(q.stem)}</p>`;
+        const code = q.code ? `<pre class="p-code">${escHtml(q.code)}</pre>` : "";
+        if (!isAns) {
+          parts.push(`<div class="p-q">${stem}${code}</div>`);
+        } else {
+          const ansList = (q.blanks || []).map((b) => `(${b.index}) ${escHtml(b.answer)}`).join("；");
+          parts.push(`<div class="p-q">${stem}${code}<div class="p-ans-box"><div class="p-ans-key">答案：${ansList}</div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+    }
+
+    // 三、判断题
+    if (ex.judge && ex.judge.length) {
+      parts.push(`<div class="p-sec-title">三、判断题（共 ${ex.judge.length} 题，每题 2 分，共 ${ex.judge.length * 2} 分）</div>`);
+      ex.judge.forEach((q) => {
+        const stem = `<p class="p-stem"><b class="p-no">${q.paperNum}.</b>${escHtml(q.stem)}${isAns ? "" : "　（　　）"}</p>`;
+        if (!isAns) {
+          parts.push(`<div class="p-q">${stem}</div>`);
+        } else {
+          parts.push(`<div class="p-q">${stem}<div class="p-ans-box"><div class="p-ans-key">答案：${q.answer === "T" ? "正确（√）" : "错误（×）"}</div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+    }
+
+    // 四、程序阅读题
+    if (ex.reading && ex.reading.length) {
+      parts.push(`<div class="p-sec-title">四、程序阅读题（写出程序运行结果，共 ${ex.reading.length} 题，每题 5 分，共 ${ex.reading.length * 5} 分）</div>`);
+      ex.reading.forEach((q) => {
+        const stem = `<p class="p-stem"><b class="p-no">${q.paperNum}.</b>${escHtml(q.title || "写出下列程序的输出结果：")}</p>`;
+        const code = `<pre class="p-code">${escHtml(q.code || "")}</pre>`;
+        if (!isAns) {
+          parts.push(`<div class="p-q">${stem}${code}<div class="p-write-box h-sm">输出结果：</div></div>`);
+        } else {
+          parts.push(`<div class="p-q">${stem}${code}<div class="p-ans-box"><div class="p-ans-key">标准输出：<code>${escHtml(q.answer || "")}</code></div><div>追踪解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+    }
+
+    // 五、程序填空题
+    if (ex.codeFill) {
+      const cf = ex.codeFill;
+      parts.push(`<div class="p-sec-title">五、程序填空题（共 20 分，每空 2 分）</div>`);
+      const desc = `<p class="p-stem"><b>${escHtml(cf.title || "程序填空")}</b>：${escHtml(cf.description || cf.stem || "")}</p>`;
+      const code = `<pre class="p-code">${escHtml(cf.code || cf.template || "")}</pre>`;
+      if (!isAns) {
+        const slotsLine = (cf.blanks || []).map((b) => `(${b.num}) ________________`).join("　　");
+        parts.push(`<div class="p-q-flow">${desc}${code}<div class="p-write-box h-sm" style="color:#111;line-height:2">${slotsLine}</div></div>`);
+      } else {
+        const ansLine = (cf.blanks || []).map((b) => `(${b.num}) <code>${escHtml(b.answer)}</code>`).join("； ");
+        const ref = cf.refCode ? `<div style="margin-top:4pt"><b>完整参考代码：</b></div><pre class="p-code">${escHtml(cf.refCode)}</pre>` : "";
+        const verify = cf.verifyOutput ? `<div class="p-note"><b>GCC 实跑输出：</b>${escHtml(cf.verifyOutput)}</div>` : "";
+        parts.push(`<div class="p-q-flow">${desc}<div class="p-ans-box"><div class="p-ans-key">参考填空：${ansLine}</div>${ref}${verify}</div></div>`);
+      }
+    }
+
+    window.EXAM_PRINT.printDocument({
+      docTitle: `${ex.code}_C语言笔试${isAns ? "参考答案" : "试卷"}`,
+      title: `C 语言程序设计笔试试卷 · #${ex.code}`,
+      subtitle: isAns ? "参考答案、执行追踪与完整参考代码" : "闭卷笔试模拟卷",
+      metaLine: `${ex.strategyLabel} · 满分 ${ex.totalScore} 分 · 时长 ${ex.durationMinutes} 分钟 · 生成时间：${ex.createdAt}`,
+      mode,
+      bodyHtml: parts.join(""),
+    });
+  }
+
+  $("btnPrintPaper").addEventListener("click", () => activeExam && printCExam(activeExam, "paper"));
+  $("btnPrintAnswer").addEventListener("click", () => activeExam && printCExam(activeExam, "answer"));
   $("btnExportTxt").addEventListener("click", () => {
     if (!activeExam) return;
     const ev = evaluateExam(activeExam);

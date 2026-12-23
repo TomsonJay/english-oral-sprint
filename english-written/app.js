@@ -485,6 +485,8 @@
           <div class="muted small" style="margin-top:3px">${escHtml(ex.createdAt)} · 选词来源：${escHtml(ex.clozeLabel)}</div>
         </div>
         <div class="hist-actions">
+          <button type="button" class="btn btn-sm btn-ghost" data-print-paper-hist="${ex.id}">🖨️ 试卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-print-ans-hist="${ex.id}">📋 答案</button>
           <button type="button" class="btn btn-sm btn-primary" data-open-hist="${ex.id}">${done ? "复盘解析" : "继续作答"}</button>
           <button type="button" class="btn btn-sm btn-ghost danger-text" data-del-hist="${ex.id}">删除</button>
         </div>
@@ -500,6 +502,19 @@
       btn.addEventListener("click", () => {
         store.examHistory = store.examHistory.filter((x) => x.id !== btn.dataset.delHist);
         saveStore(); renderStartView(); showToast("已删除历史试卷");
+      });
+    });
+    // 历史试卷记录一键打印试卷或答案
+    list.querySelectorAll("[data-print-paper-hist]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ex = store.examHistory.find((x) => x.id === btn.dataset.printPaperHist);
+        if (ex) printEnglishExam(ex, "paper");
+      });
+    });
+    list.querySelectorAll("[data-print-ans-hist]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ex = store.examHistory.find((x) => x.id === btn.dataset.printAnsHist);
+        if (ex) printEnglishExam(ex, "answer");
       });
     });
   }
@@ -977,6 +992,126 @@
     $("btnToggleSheet").setAttribute("aria-expanded", "false");
   });
 
+  // ---------------------- 英语笔试打印试卷 / 打印答案 ----------------------
+  function printEnglishExam(ex, mode) {
+    if (!ex || !window.EXAM_PRINT) {
+      showToast("打印模块未加载，请刷新页面重试");
+      return;
+    }
+    const isAns = mode === "answer";
+    const parts = [];
+
+    // 答案模式顶部先输出 45 道客观题答案速查总表
+    if (isAns) {
+      const cells = [];
+      (ex.listening || []).forEach((b) => b.questions.forEach((q) => cells.push(`<div class="p-ans-cell"><b>听${q.num}.</b> ${escHtml(q.answer)}</div>`)));
+      (ex.cloze && ex.cloze.items || []).forEach((it) => cells.push(`<div class="p-ans-cell"><b>选${it.num}.</b> ${escHtml(it.answer)}</div>`));
+      (ex.reading || []).forEach((p, pi) => p.questions.forEach((q) => cells.push(`<div class="p-ans-cell"><b>阅${pi + 1}-${q.num}.</b> ${escHtml(q.answer)}</div>`)));
+      (ex.matching && ex.matching.items || []).forEach((it) => cells.push(`<div class="p-ans-cell"><b>匹${it.num}.</b> ${escHtml(it.answer)}</div>`));
+      if (cells.length) {
+        parts.push(`<div class="p-ans-grid-wrap"><div class="p-ans-grid-title">客观题答案速查表（共 ${cells.length} 题）</div><div class="p-ans-grid">${cells.join("")}</div></div>`);
+      }
+    }
+
+    // Part I 听力理解（试卷模式不输出原文防泄题）
+    parts.push(`<div class="p-sec-title">Part I · Listening Comprehension（10 题 × 2 分 = 20 分）</div>`);
+    (ex.listening || []).forEach((b) => {
+      parts.push(`<div class="p-q-flow"><p class="p-stem"><b>${escHtml(b.section)} · ${escHtml(b.title)}</b>（${escHtml(b.instruction || "")}）</p>`);
+      if (isAns) {
+        const scriptLines = (b.script || []).map((ln) => `<div><b>${escHtml(ln.speaker)}:</b> ${escHtml(ln.text)}</div>`).join("");
+        parts.push(`<div class="p-ans-box"><div class="p-ans-key">听力原文：</div>${scriptLines}<div class="p-note"><b>译文：</b>${escHtml(b.translation || "")}</div></div>`);
+      }
+      b.questions.forEach((q) => {
+        const opts = ["A", "B", "C", "D"].map((k) => `<div class="p-opt"><b>${k}.</b> ${escHtml(q.options[k])}</div>`).join("");
+        if (!isAns) {
+          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">Q${q.num}.</b>${escHtml(q.stem)}</p><div class="p-opts-2">${opts}</div></div>`);
+        } else {
+          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">Q${q.num}.</b>${escHtml(q.stem)}</p><div class="p-ans-box"><div class="p-ans-key">答案：${escHtml(q.answer)}</div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+      parts.push(`</div>`);
+    });
+
+    // Part II 选词填空（试卷模式展示 A-O 词库 + 带编号空位原文）
+    if (ex.cloze) {
+      const cl = ex.cloze;
+      parts.push(`<div class="p-sec-title">Part II · Banked Cloze（${escHtml(cl.unit)}，10 题 × 2 分 = 20 分）</div>`);
+      if (!isAns) {
+        const bankHtml = (cl.wordBank || []).map((w) => `<div><b>${escHtml(w.key)}.</b> ${escHtml(w.word)} <span style="color:#555">${escHtml(w.pos)}</span></div>`).join("");
+        const passageHtml = String(cl.template || "")
+          .split("\n\n")
+          .map((para) => `<p>${escHtml(para).replace(/\[\[BLANK_(\d+)\]\]/g, "<b> ($1) ________ </b>")}</p>`)
+          .join("");
+        parts.push(`<div class="p-q-flow"><div class="p-wordbank">${bankHtml}</div><div class="p-passage">${passageHtml}</div></div>`);
+      } else {
+        const itemsHtml = (cl.items || []).map((it) => `<div class="p-step"><b>(${it.num}) ${escHtml(it.answer)}. ${escHtml(it.word)}</b>（${escHtml(it.pos)} ${escHtml(it.zh)}）— ${escHtml(it.explanation || "")}</div>`).join("");
+        parts.push(`<div class="p-q-flow"><div class="p-ans-box"><div class="p-ans-key">选词填空详解（${escHtml(cl.title)}）：</div>${itemsHtml}</div></div>`);
+      }
+    }
+
+    // Part III 仔细阅读
+    parts.push(`<div class="p-sec-title">Part III · Reading Comprehension（3 篇 × 5 题 × 2 分 = 30 分）</div>`);
+    (ex.reading || []).forEach((psg, pi) => {
+      parts.push(`<div class="p-q-flow"><p class="p-stem"><b>Passage ${pi + 1}: ${escHtml(psg.title)}</b></p>`);
+      if (!isAns) {
+        const paras = (psg.paragraphs || []).map((p) => `<p>${escHtml(p)}</p>`).join("");
+        parts.push(`<div class="p-passage">${paras}</div>`);
+      }
+      psg.questions.forEach((q) => {
+        if (!isAns) {
+          const opts = ["A", "B", "C", "D"].map((k) => `<div class="p-opt"><b>${k}.</b> ${escHtml(q.options[k])}</div>`).join("");
+          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${pi + 1}-${q.num}.</b>${escHtml(q.stem)}</p><div class="p-opts">${opts}</div></div>`);
+        } else {
+          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${pi + 1}-${q.num}.</b>${escHtml(q.stem)}</p><div class="p-ans-box"><div class="p-ans-key">答案：${escHtml(q.answer)}</div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+      parts.push(`</div>`);
+    });
+
+    // Part IV 信息匹配
+    if (ex.matching) {
+      const m = ex.matching;
+      parts.push(`<div class="p-sec-title">Part IV · Information Matching（10 题 × 1.5 分 = 15 分）</div>`);
+      parts.push(`<div class="p-q-flow"><p class="p-stem"><b>${escHtml(m.title)}</b></p>`);
+      if (!isAns) {
+        const paras = (m.paragraphs || []).map((p) => `<p><b>${escHtml(p.key)}.</b> ${escHtml(p.text)}</p>`).join("");
+        const stmts = (m.items || []).map((it) => `<div class="p-q"><p class="p-stem">（　　）<b class="p-no">${it.num}.</b>${escHtml(it.statement)}</p></div>`).join("");
+        parts.push(`<div class="p-passage">${paras}</div>${stmts}`);
+      } else {
+        const rows = (m.items || []).map((it) => `<div class="p-step"><b>${it.num}. 答案 ${escHtml(it.answer)}</b> — ${escHtml(it.explanation || "")}</div>`).join("");
+        parts.push(`<div class="p-ans-box">${rows}</div>`);
+      }
+      parts.push(`</div>`);
+    }
+
+    // Part V 写作
+    if (ex.writing) {
+      const w = ex.writing;
+      parts.push(`<div class="p-sec-title">Part V · Writing（15 分，120–180 words）</div>`);
+      parts.push(`<div class="p-q-flow"><p class="p-stem"><b>${escHtml(w.title)}</b></p><div class="p-passage"><p>${escHtml(w.prompt)}</p></div>`);
+      if (!isAns) {
+        const lines = Array.from({ length: 12 }, () => `<div class="p-line"></div>`).join("");
+        parts.push(`<div class="p-lines">${lines}</div>`);
+      } else {
+        const rubrics = (w.rubric || []).map((r) => `<li><b>${escHtml(r.name)}（${r.max}分）：</b>${escHtml(r.desc)}</li>`).join("");
+        const phrases = (w.keyPhrases || []).map((k) => `<li>${escHtml(k)}</li>`).join("");
+        parts.push(`<div class="p-ans-box"><div class="p-ans-key">高分参考范文：</div><div style="white-space:pre-line;margin:4pt 0">${escHtml(w.sampleEssay || "")}</div><div class="p-note"><b>评分维度：</b><ul style="margin:2pt 0;padding-left:16pt">${rubrics}</ul></div><div class="p-note"><b>亮点短语：</b><ul style="margin:2pt 0;padding-left:16pt">${phrases}</ul></div></div>`);
+      }
+      parts.push(`</div>`);
+    }
+
+    window.EXAM_PRINT.printDocument({
+      docTitle: `${ex.code}_英语笔试${isAns ? "参考答案" : "试卷"}`,
+      title: `大学英语（2）笔试模拟卷 · #${ex.code}`,
+      subtitle: isAns ? "参考答案、听力原文译文、解析与写作范文" : `动态选词来源：${ex.clozeLabel}`,
+      metaLine: `满分 100 分 · 时长 120 分钟 · 生成时间：${ex.createdAt}`,
+      mode,
+      bodyHtml: parts.join(""),
+    });
+  }
+
+  $("btnPrintPaper").addEventListener("click", () => activeExam && printEnglishExam(activeExam, "paper"));
+  $("btnPrintAnswer").addEventListener("click", () => activeExam && printEnglishExam(activeExam, "answer"));
   $("btnExportTxt").addEventListener("click", () => {
     if (!activeExam) return;
     const ev = evaluateExam(activeExam);

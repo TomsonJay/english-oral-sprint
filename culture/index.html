@@ -79,7 +79,8 @@
   <!-- 底部轻量提示条 -->
   <div role="status" aria-live="polite" hidden id="toast"></div>
 
-  <!-- 先加载纯静态题库，再加载应用逻辑（兼容双击 file:// 与静态托管） -->
+  <!-- 先加载共享打印引擎与纯静态题库，再加载应用逻辑（兼容双击 file:// 与静态托管） -->
+  <script src="../shared/exam-print.js"></script>
   <script src="./data.js"></script>
   <script src="./app.js"></script>
 </body>

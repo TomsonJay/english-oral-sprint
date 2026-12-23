@@ -178,6 +178,8 @@
           </label>
           <button type="button" class="btn btn-sm btn-ghost" id="btnToggleChecklist">考点速记</button>
           <button type="button" class="btn btn-sm btn-ghost hidden" id="btnReroll">重新抽卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPrintPaper">🖨️ 打印试卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPrintAnswer">📋 打印答案</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
           <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做本卷</button>
         </div>
@@ -272,7 +274,8 @@
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- 先加载纯静态题库数据，再加载主逻辑脚本 -->
+  <!-- 先加载共享打印引擎与纯静态题库数据，再加载主逻辑脚本 -->
+  <script src="../shared/exam-print.js"></script>
   <script src="./data.js"></script>
   <script src="./app.js"></script>
 </body>

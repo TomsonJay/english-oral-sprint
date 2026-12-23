@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- 声明同时支持浅色/深色主题，紧随内联短脚本阻止首屏闪烁（FOUC） -->
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var _t = localStorage.getItem("portal_theme");
+      var _m = document.querySelector('meta[name="color-scheme"]');
+      if (_m) _m.content = (_t === "dark" || _t === "light") ? _t : "light dark";
+      if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t);
+    } catch (e) {}
+  </script>
+  <meta name="theme-color" content="#be123c" />
+  <title>高等数学（上册）· 纯随机出卷与刷题考场</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部粘性总栏：八科跨站快捷导航 + 考场状态控制 -->
+  <header class="topbar">
+    <div class="portal-bar">
+      <div class="portal-bar-inner">
+        <nav class="portal-links" aria-label="八科导航">
+          <a class="portal-chip" href="../index.html">← 总站</a>
+          <a class="portal-chip" href="../english/index.html">🎙️ 英语口语</a>
+          <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
+          <a class="portal-chip" href="../c-written/index.html">📘 C笔试</a>
+          <a class="portal-chip" href="../c-exam/index.html">💻 C上机</a>
+          <a class="portal-chip" href="../psychology/index.html">🧠 心理健康</a>
+          <a class="portal-chip" href="../culture/index.html">📖 思想素养</a>
+          <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
+          <a class="portal-chip" href="./index.html" aria-current="page">∫ 高等数学</a>
+        </nav>
+        <span class="portal-tag">期末八科备考总站 · 纯静态</span>
+      </div>
+    </div>
+
+    <div class="header-inner">
+      <button type="button" class="brand" id="btnGoHome" aria-label="返回高数随机出卷首页">
+        <span class="brand-badge">∫dx</span>
+        <span class="brand-text">
+          <strong>高等数学（上册）纯随机考场</strong>
+          <span id="headerSub">全真 100 分动态组卷 · 原生 MathML 零外链渲染</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="btnTopPractice">📘 自由刷题</button>
+        <span id="examModeBadge" class="mode-pill hidden"></span>
+        <div id="timerBox" class="timer-pill hidden" role="timer" aria-live="off">
+          <span class="timer-dot" aria-hidden="true"></span>
+          <span id="timerText">120:00</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost hidden" id="btnToggleSheet" aria-controls="sheetAside" aria-expanded="false">答题卡</button>
+        <button type="button" class="btn btn-sm btn-primary hidden" id="btnSubmitTop">交卷评分</button>
+        <!-- 双态主题切换按钮：保留两态图标与无障碍提示文本，由 CSS 按当前方案切换显示 -->
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="切换浅色或深色主题" title="切换浅色/深色主题">
+          <span class="theme-icon-light" aria-hidden="true">🌙</span>
+          <span class="theme-icon-dark" aria-hidden="true">☀️</span>
+          <span class="sr-only theme-text-light">切换为深色主题</span>
+          <span class="sr-only theme-text-dark">切换为浅色主题</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- ============ 视图 1：纯随机出卷 & 自由刷题双核首页 ============ -->
+    <section id="viewStart" class="view">
+      <div class="hero">
+        <span class="hero-kicker">零外链 MathML 排版 · 110 道精选母题 + 18 类无限随机造题 · 进度本地保存</span>
+        <h1>每次点击，纯随机出一套高数上册新卷</h1>
+        <p id="bankSummaryText">正在读取题库与参数化造题引擎…</p>
+        <p class="book-note">当前按《简明高等数学（上册）》（韩兆秀、王海敏，浙工商社）通用 6 章架构组织，支持导入原书例题 JSON 及后续按实体书目录对齐。</p>
+      </div>
+
+      <div class="hub-grid">
+        <!-- 左卡：🎲 纯随机出卷控制台 -->
+        <article class="hub-card primary-card">
+          <div class="hub-card-head">
+            <span class="hub-icon" aria-hidden="true">🎲</span>
+            <div>
+              <h2>纯随机出一套全新试卷</h2>
+              <p class="muted small">跨章随机抽取母题 + 现场参数造题 + 选项洗牌</p>
+            </div>
+          </div>
+
+          <div class="config-grid">
+            <label class="cfg-field">
+              <span>试卷蓝图</span>
+              <select id="cfgBlueprint">
+                <option value="standard">全真期末卷（100 分 / 120 分钟：6单+6填+5计算+1应用证明）</option>
+                <option value="quick">快速热身卷（50 分 / 45 分钟：4单+4填+2计算+1证明选8分）</option>
+                <option value="objective">纯客观速刷卷（100 分 / 60 分钟：15单+10填全自动判分）</option>
+              </select>
+            </label>
+            <label class="cfg-field">
+              <span>抽题策略</span>
+              <select id="cfgStrategy">
+                <option value="pure_random">纯随机打乱（真·随机出卷）</option>
+                <option value="smart">智能防重（优先未做 / 少见题）</option>
+                <option value="wrong">高频错题优先强化</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="chapter-picker">
+            <div class="chapter-picker-head">
+              <span>考试章节范围（默认上册全 6 章）</span>
+              <button type="button" class="link-btn" id="btnToggleAllChapters">全选 / 反选</button>
+            </div>
+            <div id="chapterCheckList" class="chapter-chips"></div>
+          </div>
+
+          <div class="cfg-toggles">
+            <label class="check-pill">
+              <input type="checkbox" id="cfgParametric" checked />
+              <span>混入现场随机参数造题（每次数字/系数都变）</span>
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="cfgShuffleOpts" checked />
+              <span>A/B/C/D 选项随机洗牌</span>
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-lg btn-block" id="btnGenerateExam">
+            🎲 立即纯随机出卷
+          </button>
+        </article>
+
+        <!-- 右卡：📘 自由刷题 & 工具箱 -->
+        <article class="hub-card side-card">
+          <div class="hub-card-head">
+            <span class="hub-icon soft-icon" aria-hidden="true">📘</span>
+            <div>
+              <h2>自由刷题 &amp; 例题工具箱</h2>
+              <p class="muted small">分章精刷、公式速查与原书例题导入</p>
+            </div>
+          </div>
+
+          <div class="mini-stats" id="homeStatsGrid">
+            <div class="stat-box"><strong id="statTotalBank">110</strong><span>母题总数</span></div>
+            <div class="stat-box"><strong id="statGenCount">18</strong><span>随机造题器</span></div>
+            <div class="stat-box"><strong id="statMastered">0</strong><span>已掌握</span></div>
+            <div class="stat-box"><strong id="statWrong">0</strong><span>错题本</span></div>
+          </div>
+
+          <div class="tool-stack">
+            <button type="button" class="tool-btn" id="btnOpenPractice">
+              <span class="tool-icon" aria-hidden="true">✍️</span>
+              <span class="tool-text">
+                <strong>进入自由刷题大厅</strong>
+                <span>按章/题型/难度筛选，随时现造 6 道新计算题</span>
+              </span>
+            </button>
+            <button type="button" class="tool-btn" id="btnWrongBook">
+              <span class="tool-icon" aria-hidden="true">❌</span>
+              <span class="tool-text">
+                <strong>错题本专项重练</strong>
+                <span id="wrongBookCount">当前 0 道待巩固错题</span>
+              </span>
+            </button>
+            <button type="button" class="tool-btn" id="btnOpenFormulas">
+              <span class="tool-icon" aria-hidden="true">📖</span>
+              <span class="tool-text">
+                <strong>高数上册公式速查手册</strong>
+                <span>等价无穷小 / 导数积分表 / ODE 套路一页通</span>
+              </span>
+            </button>
+            <button type="button" class="tool-btn" id="btnOpenImport">
+              <span class="tool-icon" aria-hidden="true">📥</span>
+              <span class="tool-text">
+                <strong>导入课本原书例题（JSON）</strong>
+                <span id="customCountBadge">可追加《简明高数》原题（当前 0 题）</span>
+              </span>
+            </button>
+          </div>
+        </article>
+      </div>
+
+      <!-- 历史随机试卷记录 -->
+      <section class="history-panel" aria-labelledby="historyTitle">
+        <div class="panel-head">
+          <h2 id="historyTitle">历史随机试卷记录</h2>
+          <button type="button" class="link-btn danger-text" id="btnClearHistory">清空历史</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </section>
+
+    <!-- ============ 视图 2：考场作答与诊断视图 ============ -->
+    <section id="viewExam" class="view hidden">
+      <!-- 交卷后显示的成绩单与 6 章得分率诊断 -->
+      <div id="resultBanner" class="result-banner hidden">
+        <div class="result-head">
+          <div>
+            <span class="result-kicker" id="resultSubtitle">本次纯随机模拟卷成绩单</span>
+            <h2 id="resultScoreLine">0 / 100 分</h2>
+            <p id="resultHint" class="muted small"></p>
+          </div>
+          <div class="result-grade" id="resultGradeBadge">待自评</div>
+        </div>
+        <div id="chapterDiagGrid" class="diag-grid"></div>
+        <div class="result-actions">
+          <button type="button" class="btn btn-primary" id="btnNewExamFromResult">🎲 再纯随机出一套新卷</button>
+          <button type="button" class="btn btn-ghost" id="btnPrintPaperResult">🖨️ 打印本卷</button>
+          <button type="button" class="btn btn-ghost" id="btnPrintAnswerResult">📋 打印答案</button>
+          <button type="button" class="btn btn-ghost" id="btnRetryWrongFromResult">❌ 仅重练本卷错题</button>
+          <button type="button" class="btn btn-ghost" id="btnBackHomeFromResult">返回首页</button>
+        </div>
+      </div>
+
+      <div class="exam-layout">
+        <div class="exam-main">
+          <div class="paper-meta-bar">
+            <div>
+              <strong id="activePaperTitle">高数上册模拟卷</strong>
+              <span id="activePaperMeta" class="muted small"></span>
+            </div>
+            <div class="meta-bar-actions">
+              <button type="button" class="btn btn-sm btn-ghost" id="btnPrintPaper">🖨️ 打印试卷</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnPrintAnswer">📋 打印答案</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnOpenFormulasInExam">📖 查公式</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnSubmitBottom">交卷评分</button>
+            </div>
+          </div>
+          <div id="examSections"></div>
+        </div>
+
+        <!-- 右侧/移动端抽屉式答题卡 -->
+        <aside id="sheetAside" class="sheet-aside" aria-label="答题卡导航">
+          <div class="sheet-head">
+            <strong>答题卡</strong>
+            <button type="button" class="btn btn-sm btn-ghost sheet-close-mobile" id="btnCloseSheet">收起</button>
+          </div>
+          <div class="sheet-legend">
+            <span><i class="dot dot-ans"></i>已答</span>
+            <span><i class="dot dot-flag"></i>标疑</span>
+            <span><i class="dot dot-ok"></i>正确</span>
+            <span><i class="dot dot-err"></i>错误</span>
+            <span><i class="dot dot-self"></i>待自评</span>
+          </div>
+          <div id="sheetBody" class="sheet-body"></div>
+          <div class="sheet-footer">
+            <button type="button" class="btn btn-primary btn-block" id="btnSubmitSheet">交卷出分</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 视图 3：自由刷题大厅 ============ -->
+    <section id="viewPractice" class="view hidden">
+      <div class="practice-head">
+        <div>
+          <h2>自由刷题大厅</h2>
+          <p class="muted small">随做随核对答案与课本级分步解析，点击“现场造新题”无限刷同类型计算！</p>
+        </div>
+        <div class="practice-head-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="btnSpawnBatch">✨ 现场再造 6 道随机新题</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnShufflePractice">🔀 洗牌</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPracticeHome">← 返回组卷</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <label class="cfg-field">
+          <span>章节</span>
+          <select id="fltChapter">
+            <option value="all">全部 6 章</option>
+          </select>
+        </label>
+        <label class="cfg-field">
+          <span>题型</span>
+          <select id="fltType">
+            <option value="all">全部题型</option>
+            <option value="single">单项选择题</option>
+            <option value="blank">填空题</option>
+            <option value="calc">计算题</option>
+            <option value="proof">应用与证明题</option>
+          </select>
+        </label>
+        <label class="cfg-field">
+          <span>难度</span>
+          <select id="fltDiff">
+            <option value="all">全部难度</option>
+            <option value="1">基础（★）</option>
+            <option value="2">常规（★★）</option>
+            <option value="3">进阶（★★★）</option>
+          </select>
+        </label>
+        <label class="cfg-field">
+          <span>范围来源</span>
+          <select id="fltSource">
+            <option value="all">全部题目</option>
+            <option value="static">课本精选母题</option>
+            <option value="dynamic">现场随机新题</option>
+            <option value="custom">自定义导入题</option>
+            <option value="wrong">只看错题本</option>
+            <option value="flag">只看标疑题</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="practice-status-line">
+        <span id="practiceCountText" class="muted small">共 0 题</span>
+        <button type="button" class="link-btn" id="btnClearTempDyn">清除临时随机新题</button>
+      </div>
+
+      <div id="practiceList" class="practice-list"></div>
+    </section>
+  </main>
+
+  <!-- ============ 弹窗 1：高数上册公式速查手册（native dialog + closedby） ============ -->
+  <dialog id="formulaDialog" closedby="any" aria-labelledby="formulaDialogTitle">
+    <div class="dlg-head">
+      <h2 id="formulaDialogTitle">高数（上册）高频公式与套路速查</h2>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnCloseFormulaDlg">关闭</button>
+    </div>
+    <div id="formulaTabs" class="dlg-tabs" role="tablist" aria-label="章节公式标签"></div>
+    <div id="formulaBody" class="dlg-body"></div>
+  </dialog>
+
+  <!-- ============ 弹窗 2：导入课本原书例题（JSON） ============ -->
+  <dialog id="importDialog" closedby="any" aria-labelledby="importDialogTitle">
+    <div class="dlg-head">
+      <h2 id="importDialogTitle">导入课本原书例题（JSON）</h2>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnCloseImportDlg">关闭</button>
+    </div>
+    <div class="dlg-body">
+      <p class="muted small">当你拍了《简明高等数学（上册）》的目录或原书例题后，可以直接把整理好的 JSON 粘贴在下面追加到本地题库，与内置母题一同参与纯随机出卷！</p>
+      <div class="import-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="btnCopyTemplate">复制 JSON 示例模板</button>
+        <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnClearCustomBank">清空全部自定义题</button>
+      </div>
+      <textarea id="importTextarea" class="import-textarea" rows="10" placeholder='[{"type":"blank","chapter":"ch1","topic":"例题","difficulty":2,"stem":"计算极限：$\\lim_{x\\to 0}\\frac{\\sin 5x}{x} =$ ________。","answerDisplay":"$5$","accepts":["5"],"analysis":"第一重要极限推论。"}]'></textarea>
+      <p id="importMsg" class="small muted"></p>
+      <div class="dlg-footer">
+        <button type="button" class="btn btn-primary" id="btnDoImport">校验并追加导入</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 按依赖顺序加载本地脚本（零外链 CDN） -->
+  <script src="../shared/exam-print.js"></script>
+  <script src="./math_render.js"></script>
+  <script src="./data.js"></script>
+  <script src="./generators.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

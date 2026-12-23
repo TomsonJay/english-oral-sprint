@@ -457,7 +457,7 @@ function question() {
   const end = pos === list.length - 1;
 
   return `<section class="card">
-    <div class="between">${head}<div class="tools"><b>${pos + 1} / ${list.length}</b>${small('grid', '答题卡')}</div></div>
+    <div class="between">${head}<div class="tools"><b>${pos + 1} / ${list.length}</b>${exam ? small('printpaper', '🖨️ 试卷') + small('printanswer', '📋 答案') : ''}${small('grid', '答题卡')}</div></div>
     ${track(pos + 1, list.length)}
     <div class="between">
       <div class="tools">${badge(types[q.s])}${badge(exam ? `第 ${pos + 1} 题 · ${point} 分` : `第 ${q.n} 题`, '')}</div>
@@ -596,10 +596,10 @@ function mock() {
       .join('')}</div>
     <p class="note">随机抽题，同一张卷内题干不重复。单选和填空自动评分，填空可复核。交卷后按参考答案为简答题自评。材料题暂不出题，成绩按 80 分计算。</p>
     ${db.exam
-      ? `<p class="note">正在考试，已答 ${answered(db.exam)} / 53 题。</p>${prime('backexam', '返回考场')}`
+      ? `<p class="note">正在考试，已答 ${answered(db.exam)} / 53 题。</p><div class="tools">${prime('backexam', '返回考场')}${small('printpaper', '🖨️ 打印试卷')}${small('printanswer', '📋 打印答案')}</div>`
       : `<div class="between"><label>时长　<select id="minutes"><option value="0">不限时</option>${[45, 60, 90, 120].map((n) => `<option value="${n}">${n} 分钟</option>`).join('')}</select></label>${prime('start', '开始模考')}</div>`}
   </section>
-  ${r ? `<div class="card between"><h3>上次模考　${r.remaining ? '待自评 ' + r.remaining + ' 题' : r.total + ' / 80 分'}</h3>${small('result', '查看答卷')}</div>` : ''}`;
+  ${r ? `<div class="card between"><h3>上次模考　${r.remaining ? '待自评 ' + r.remaining + ' 题' : r.total + ' / 80 分'}</h3><div class="tools">${small('printpaper', '🖨️ 试卷')}${small('printanswer', '📋 答案')}${small('result', '查看答卷')}</div></div>` : ''}`;
 }
 
 function paper() {
@@ -664,7 +664,7 @@ function summary() {
   return `<div class="between"><h2>模考成绩</h2>${badge('满分 80 分')}</div>
     <div class="score">${remaining ? '客观题 ' + (values[0] + values[1]) + ' / 50' : total + ' / 80 分'}</div>
     <p class="note">单选 ${values[0]} / 40　填空 ${values[1]} / 10　简答 ${values[2]} / 30<br>${remaining ? `还有 ${remaining} 道简答待自评，评完后显示总分。` : `已答 ${answered(x)} / 53 题。材料题不计分。`}</p>
-    <div class="tools">${remaining ? prime('pending', '去自评') : total < 80 ? prime('retry', '重练未得满分题') : ''}${small('mock', '回到考场')}${small('home', '返回总览')}</div>`;
+    <div class="tools">${remaining ? prime('pending', '去自评') : total < 80 ? prime('retry', '重练未得满分题') : ''}${small('printpaper', '🖨️ 打印试卷')}${small('printanswer', '📋 打印答案')}${small('mock', '回到考场')}${small('home', '返回总览')}</div>`;
 }
 
 function result() {
@@ -732,6 +732,72 @@ function grade(i, n) {
     render(false);
     toast('已保存自评 ' + n + ' 分');
   }
+}
+
+// 思想文化素养 80 分模考打印试卷与打印答案（支持正在考试 db.exam 或已交卷 db.result）
+function printCultureExam(examObj, mode) {
+  if (!examObj || !Array.isArray(examObj.list) || !window.EXAM_PRINT) {
+    toast('暂无可打印的模考卷或打印模块未加载');
+    return;
+  }
+  const isAns = mode === 'answer';
+  const parts = [];
+  const singles = examObj.list.slice(0, 40).map((idx) => Q[idx]).filter(Boolean);
+  const blanks = examObj.list.slice(40, 50).map((idx) => Q[idx]).filter(Boolean);
+  const shorts = examObj.list.slice(50, 53).map((idx) => Q[idx]).filter(Boolean);
+
+  // 答案模式顶部输出 40 单选 + 10 填空快速核对表
+  if (isAns) {
+    const cells = singles.map((q, k) => `<div class="p-ans-cell"><b>单${k + 1}.</b> ${esc(q.a)}</div>`)
+      .concat(blanks.map((q, k) => `<div class="p-ans-cell"><b>填${k + 1}.</b> ${esc(q.a)}</div>`));
+    parts.push(`<div class="p-ans-grid-wrap"><div class="p-ans-grid-title">客观题答案速查表（单选 40 + 填空 10）</div><div class="p-ans-grid">${cells.join('')}</div></div>`);
+  }
+
+  // 一、单项选择题
+  parts.push(`<div class="p-sec-title">一、单项选择题（共 ${singles.length} 题，每题 1 分，共 ${singles.length} 分）</div>`);
+  singles.forEach((q, k) => {
+    const stem = `<p class="p-stem"><b class="p-no">${k + 1}.</b>${esc(q.t)}${isAns ? '' : '　（　　）'}</p>`;
+    if (!isAns) {
+      const opts = (q.o || []).map((opt, j) => `<div class="p-opt"><b>${AB[j]}.</b> ${esc(opt)}</div>`).join('');
+      parts.push(`<div class="p-q">${stem}<div class="p-opts-2">${opts}</div></div>`);
+    } else {
+      const ansIdx = AB.indexOf(q.a);
+      const ansText = ansIdx >= 0 && q.o[ansIdx] ? `${q.a}. ${q.o[ansIdx]}` : q.a;
+      parts.push(`<div class="p-q">${stem}<div class="p-ans-box"><div class="p-ans-key">答案：${esc(ansText)}</div></div></div>`);
+    }
+  });
+
+  // 二、填空题
+  parts.push(`<div class="p-sec-title">二、填空题（共 ${blanks.length} 题，每题 1 分，共 ${blanks.length} 分）</div>`);
+  blanks.forEach((q, k) => {
+    const stem = `<p class="p-stem"><b class="p-no">${k + 41}.</b>${esc(q.t)}</p>`;
+    if (!isAns) parts.push(`<div class="p-q">${stem}</div>`);
+    else parts.push(`<div class="p-q">${stem}<div class="p-ans-box"><div class="p-ans-key">参考答案：${esc(q.a)}</div></div></div>`);
+  });
+
+  // 三、简答题
+  parts.push(`<div class="p-sec-title">三、简答题（共 ${shorts.length} 题，每题 10 分，共 ${shorts.length * 10} 分）</div>`);
+  shorts.forEach((q, k) => {
+    const stem = `<p class="p-stem"><b class="p-no">${k + 51}.</b>${esc(q.t)}</p>`;
+    if (!isAns) {
+      const lines = Array.from({ length: 6 }, () => `<div class="p-line"></div>`).join('');
+      parts.push(`<div class="p-q">${stem}<div class="p-lines">${lines}</div></div>`);
+    } else {
+      parts.push(`<div class="p-q-flow">${stem}<div class="p-ans-box"><div class="p-ans-key">参考答案与得分点：</div><div style="white-space:pre-line">${esc(q.a)}</div></div></div>`);
+    }
+  });
+
+  // 四、材料分析题提示
+  parts.push(`<div class="p-sec-title">四、材料分析题（1 题，20 分）</div><div class="p-q"><p class="p-stem">注：材料题见正式考场另附，本模拟卷按前三大题 80 分计分。</p></div>`);
+
+  window.EXAM_PRINT.printDocument({
+    docTitle: `思想文化素养80分模考${isAns ? '参考答案' : '试卷'}`,
+    title: '大学生思想文化素养模拟试卷',
+    subtitle: isAns ? '参考答案与简答核心得分点' : '闭卷模考卷（随机抽题去重版）',
+    metaLine: '单选 40 分 + 填空 10 分 + 简答 30 分（+ 材料分析题 20 分另附）',
+    mode,
+    bodyHtml: parts.join('')
+  });
 }
 
 function render(scroll = true) {
@@ -888,6 +954,12 @@ function handle(action) {
       break;
     case 'finish':
       finish();
+      break;
+    case 'printpaper':
+      printCultureExam(screen === 'result' ? db.result : (db.exam || db.result), 'paper');
+      break;
+    case 'printanswer':
+      printCultureExam(screen === 'result' ? db.result : (db.exam || db.result), 'answer');
       break;
     case 'top':
       window.scrollTo(0, 0);

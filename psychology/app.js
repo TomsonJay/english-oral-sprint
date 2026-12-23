@@ -1152,6 +1152,74 @@
     }
   });
 
+  // ---------------------- 大学生心理健康打印试卷 / 打印答案 ----------------------
+  function printPsychologyExam(mode) {
+    if (!activeKey || !window.EXAM_PRINT) {
+      showToast("打印模块未加载，请刷新页面重试");
+      return;
+    }
+    const s = getSession(activeKey);
+    const qMap = getQuestionMap();
+    const list = (s.questionIds || []).map((id) => qMap.get(id)).filter(Boolean);
+    if (!list.length) {
+      showToast("当前试卷暂无题目可打印");
+      return;
+    }
+    const isAns = mode === "answer";
+    const parts = [];
+
+    // 答案模式顶部输出所有题目的快速答案速查总表
+    if (isAns) {
+      const cells = list.map((q, idx) => {
+        const val = q.type === "judge" ? (q.answer === "T" ? "√" : "×") : (q.type === "multi" ? q.answer.join("") : q.answer);
+        return `<div class="p-ans-cell"><b>${idx + 1}.</b> ${escHtml(val)}</div>`;
+      });
+      parts.push(`<div class="p-ans-grid-wrap"><div class="p-ans-grid-title">参考答案速查表（共 ${list.length} 题）</div><div class="p-ans-grid">${cells.join("")}</div></div>`);
+    }
+
+    const typeGroups = [
+      { key: "single", label: "一、单项选择题" },
+      { key: "multi", label: "二、多项选择题" },
+      { key: "judge", label: "三、判断题" },
+    ];
+    let globalNo = 1;
+    typeGroups.forEach((grp) => {
+      const items = list.filter((q) => q.type === grp.key);
+      if (!items.length) return;
+      const pts = SCORE_MAP[grp.key] || 1;
+      parts.push(`<div class="p-sec-title">${grp.label}（共 ${items.length} 题，每题 ${pts} 分，共 ${items.length * pts} 分）</div>`);
+      items.forEach((q) => {
+        const no = globalNo++;
+        const modName = modMap.get(q.moduleId) ? modMap.get(q.moduleId).name : "";
+        if (!isAns) {
+          if (q.type === "judge") {
+            parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}　（　　）</p></div>`);
+          } else {
+            const optsHtml = Object.keys(q.options || {})
+              .map((k) => `<div class="p-opt"><b>${escHtml(k)}.</b> ${escHtml(q.options[k])}</div>`)
+              .join("");
+            parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}</p><div class="p-opts-2">${optsHtml}</div></div>`);
+          }
+        } else {
+          parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}</p><div class="p-ans-box"><div class="p-ans-key">答案：${escHtml(formatAnswer(q))} <span style="font-weight:400;color:#555">（${escHtml(modName)}）</span></div><div>解析：${escHtml(q.explanation || "")}</div></div></div>`);
+        }
+      });
+    });
+
+    const paperTitle = $("activePaperTitle").textContent || "大学生心理健康教育模拟卷";
+    window.EXAM_PRINT.printDocument({
+      docTitle: `${paperTitle}${isAns ? " - 参考答案" : " - 试卷"}`,
+      title: paperTitle,
+      subtitle: "依据教育部《普通高等学校学生心理健康教育课程教学基本要求》命制",
+      metaLine: `共 ${list.length} 题 · 打印模式：${isAns ? "参考答案与解析" : "空白试卷"}`,
+      mode,
+      bodyHtml: parts.join(""),
+    });
+  }
+
+  $("btnPrintPaper").addEventListener("click", () => printPsychologyExam("paper"));
+  $("btnPrintAnswer").addEventListener("click", () => printPsychologyExam("answer"));
+
   // ---------------------- 初始化 ----------------------
   renderGuidePanel();
   renderStartView();

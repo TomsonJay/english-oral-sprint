@@ -13,7 +13,7 @@
     } catch (e) {}
   </script>
   <meta name="theme-color" content="#1e3a5f" />
-  <title>期末备考七科冲刺台 · 英语 · C 语言 · 心理 · 思政素养 · 军事速查</title>
+  <title>期末备考八科冲刺台 · 英语 · C 语言 · 心理 · 思政素养 · 军事 · 高数</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <!-- 零外链 CDN，纯原生轻量响应式样式，支持浅色/深色自动与手动切换 -->
   <style>
@@ -49,6 +49,9 @@
       --mil-accent: #0369a1;
       --mil-soft: #e0f2fe;
       --mil-line: #7dd3fc;
+      --math-accent: #9d174d;
+      --math-soft: #fdf2f8;
+      --math-line: #f9a8d4;
       --ok-bg: #dcfce7;
       --ok-ink: #166534;
       --shadow: 0 10px 30px rgba(22, 38, 63, 0.08);
@@ -91,6 +94,9 @@
       --mil-accent: #38bdf8;
       --mil-soft: rgba(56, 189, 248, 0.16);
       --mil-line: rgba(56, 189, 248, 0.45);
+      --math-accent: #f472b6;
+      --math-soft: rgba(244, 114, 182, 0.16);
+      --math-line: rgba(244, 114, 182, 0.45);
       --ok-bg: rgba(52, 211, 153, 0.16);
       --ok-ink: #34d399;
       --shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
@@ -238,9 +244,8 @@
     .subject-card.cexam:hover { border-color: var(--c-line); }
     .subject-card.psychology:hover { border-color: var(--psy-line); }
     .subject-card.culture:hover { border-color: var(--culture-line); }
-    /* 第 7 张军事理论纯速查卡桌面端占通栏，与前 6 张 3×2 卡片形成对称布局 */
-    .subject-card.military { grid-column: 1 / -1; }
     .subject-card.military:hover { border-color: var(--mil-line); }
+    .subject-card.math:hover { border-color: var(--math-line); }
 
     .card-top {
       display: flex;
@@ -264,6 +269,7 @@
     .psychology .card-icon { background: var(--psy-soft); border: 1px solid var(--psy-line); }
     .culture .card-icon { background: var(--culture-soft); border: 1px solid var(--culture-line); }
     .military .card-icon { background: var(--mil-soft); border: 1px solid var(--mil-line); }
+    .math .card-icon { background: var(--math-soft); border: 1px solid var(--math-line); }
 
     .status-pill {
       font-size: 12px;
@@ -335,6 +341,7 @@
     .psychology .enter-btn { color: var(--psy-accent); }
     .culture .enter-btn { color: var(--culture-accent); }
     .military .enter-btn { color: var(--mil-accent); }
+    .math .enter-btn { color: var(--math-accent); }
 
     /* 底部说明条 */
     .info-bar {
@@ -365,7 +372,6 @@
 
     @media (max-width: 720px) {
       .cards { grid-template-columns: 1fr; }
-      .subject-card.military { grid-column: auto; }
       .info-bar { grid-template-columns: 1fr; gap: 10px; }
       .subject-card { padding: 20px; }
       .topbar { margin-bottom: 22px; }
@@ -378,7 +384,7 @@
       <div class="brand">
         <img class="brand-icon" src="./favicon.ico" alt="备考台图标" width="42" height="42" />
         <div class="brand-text">
-          <strong>期末七科备考总站</strong>
+          <strong>期末八科备考总站</strong>
           <span>纯静态极速托管 · 进度本地保存</span>
         </div>
       </div>
@@ -387,8 +393,8 @@
 
     <section class="hero">
       <span class="hero-tag">零外链 · 秒开 · 手机 / 电脑自适应</span>
-      <h1>一页直达七科期末冲刺</h1>
-      <p>集合英语口语、英语笔试、C 语言笔试、C 语言上机、大学生心理健康、思想文化素养刷题与军事理论答案速查，打开即用，记录自动保存在当前浏览器。</p>
+      <h1>一页直达八科期末冲刺</h1>
+      <p>集合英语口语、英语笔试、C 语言笔试、C 语言上机、大学生心理健康、思想文化素养、军事理论答案速查与高等数学（上册）纯随机出卷，打开即用，记录自动保存在当前浏览器。</p>
     </section>
 
     <main class="cards" aria-label="科目入口">
@@ -545,16 +551,38 @@
           <span class="enter-btn">去查答案 →</span>
         </div>
       </a>
+
+      <!-- 卡片 8：高等数学（上册）纯随机出卷考场 -->
+      <a class="subject-card math" href="./math/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">∫</div>
+          <span class="status-pill" id="math-pill">纯随机出卷</span>
+        </div>
+        <div>
+          <h2>高等数学（上册）纯随机考场</h2>
+          <p class="card-desc">覆盖上册 6 大核心章节，110 道精选母题 + 18 类无限随机参数造题器，零外链原生 MathML 渲染。</p>
+        </div>
+        <div class="feature-tags">
+          <span>110 母题+18造题</span>
+          <span>100 分全真卷</span>
+          <span>公式速查/可导入</span>
+          <span>分步采分自评</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="math-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入高数 →</span>
+        </div>
+      </a>
     </main>
 
     <section class="info-bar" aria-label="站点说明">
       <div class="info-item">
         <strong>本地隐私保存</strong>
-        七科答题记录、草稿、收藏与校对仅保存在当前浏览器的 localStorage，不上传服务器。
+        八科答题记录、草稿、收藏与校对仅保存在当前浏览器的 localStorage，不上传服务器。
       </div>
       <div class="info-item">
         <strong>随时无缝切换</strong>
-        七个模块顶部均配有跨科快捷切换按钮，复习间歇可一秒直达另一科。
+        八个模块顶部均配有跨科快捷切换按钮，复习间歇可一秒直达另一科。
       </div>
       <div class="info-item">
         <strong>零外链极速打开</strong>
@@ -563,7 +591,7 @@
     </section>
 
     <footer class="footer">
-      期末备考七科总站 · 纯静态构建
+      期末备考八科总站 · 纯静态构建
     </footer>
   </div>
 
@@ -838,6 +866,35 @@
         }
       }
 
+      // ---------------------- 安全读取高等数学本地进度 ----------------------
+      function loadMathStats() {
+        const pill = document.getElementById("math-pill");
+        const note = document.getElementById("math-stat");
+        try {
+          const raw = localStorage.getItem("math_exam_v1");
+          if (!raw) {
+            note.textContent = "纯随机 100 分卷 · 6 章自由刷题 · 公式速查";
+            return;
+          }
+          const d = JSON.parse(raw);
+          const hist = Array.isArray(d.examHistory) ? d.examHistory : [];
+          const scores = hist
+            .filter((x) => x.phase === "finished" && typeof x.lastScore === "number")
+            .map((x) => x.lastScore);
+          const wrongCount = d.wrongIds ? Object.keys(d.wrongIds).length : 0;
+          if (scores.length) {
+            pill.textContent = "最高 " + Math.max.apply(null, scores) + " 分";
+            pill.classList.add("has-progress");
+          } else if (hist.length) {
+            pill.textContent = "已出 " + hist.length + " 卷";
+            pill.classList.add("has-progress");
+          }
+          note.textContent = "已出 " + hist.length + " 套卷 · 错题 " + wrongCount + " 题";
+        } catch (e) {
+          note.textContent = "点击进入高等数学纯随机考场";
+        }
+      }
+
       window.__cTotalBank = 367;
       function refreshAllStats() {
         loadEnglishStats();
@@ -846,11 +903,12 @@
         loadPsychologyStats();
         loadCultureStats();
         loadMilitaryStats();
+        loadMathStats();
         loadCExamStats(window.__cTotalBank);
       }
 
       refreshAllStats();
-      // 浏览器后退或 bfcache 恢复时即时刷新七科卡片状态
+      // 浏览器后退或 bfcache 恢复时即时刷新八科卡片状态
       window.addEventListener("pageshow", refreshAllStats);
 
       // 轻量读取 bank_index.json 更新真实总题数（失败时保持 367 回退值）

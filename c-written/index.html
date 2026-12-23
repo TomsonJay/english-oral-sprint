@@ -23,7 +23,7 @@
   <header class="topbar">
     <div class="portal-bar">
       <div class="portal-bar-inner">
-        <nav class="portal-links" aria-label="七科导航">
+        <nav class="portal-links" aria-label="八科导航">
           <a class="portal-chip" href="../index.html">← 总站</a>
           <a class="portal-chip" href="../english/index.html">🎙️ 英语口语</a>
           <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
@@ -32,8 +32,9 @@
           <a class="portal-chip" href="../psychology/index.html">🧠 心理健康</a>
           <a class="portal-chip" href="../culture/index.html">📖 思想素养</a>
           <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
+          <a class="portal-chip" href="../math/index.html">∫ 高等数学</a>
         </nav>
-        <span class="portal-tag">期末七科备考云端站 · 纯静态</span>
+        <span class="portal-tag">期末八科备考云端站 · 纯静态</span>
       </div>
     </div>
 
@@ -189,6 +190,8 @@
             <span>仅看标疑</span>
           </label>
           <button type="button" class="btn btn-sm btn-ghost" id="btnNewFromExam">🎲 再出一套</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPrintPaper">🖨️ 打印试卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPrintAnswer">📋 打印答案</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
           <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做本卷</button>
         </div>
@@ -293,6 +296,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="../shared/exam-print.js"></script>
   <script src="./data.js"></script>
   <script src="./app.js"></script>
 </body>
