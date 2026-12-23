@@ -425,6 +425,84 @@ html[data-theme="dark"] .btn-primary { color: #0c1415; }
   gap: 8px;
 }
 
+/* 10 章原卷直达网格（桌面 5 列 × 2 行） */
+.chapter-section {
+  margin-bottom: 18px;
+}
+.chapter-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.chapter-section-head h2 {
+  margin: 0;
+  font-size: 16.5px;
+}
+.chapter-section-head span {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+.chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 11px;
+}
+.chapter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.chapter-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+.chapter-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.chapter-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.chapter-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 700;
+}
+.chapter-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.chapter-status.done { color: var(--ok); }
+.chapter-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.chapter-meta {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-top: auto;
+}
+
 /* 快捷工具栏（错题本 / 考点速记 / 导入自定义） */
 .tool-strip {
   display: grid;
@@ -969,6 +1047,7 @@ dialog::backdrop {
 /* ---------- 响应式适配 ---------- */
 @media (max-width: 980px) {
   .paper-grid { grid-template-columns: 1fr; }
+  .chapter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tool-strip { grid-template-columns: 1fr; }
   .tips-bar { grid-template-columns: 1fr; }
   .module-bars { grid-template-columns: 1fr; }
@@ -991,6 +1070,7 @@ dialog::backdrop {
 @media (max-width: 640px) {
   .portal-tag { display: none; }
   .mode-selector { grid-template-columns: 1fr; }
+  .chapter-grid { grid-template-columns: 1fr; }
   .header-inner { padding: 8px 12px; }
   .brand-text span { display: none; }
   .judge-row { max-width: none; }

@@ -43,7 +43,7 @@
         <span class="brand-badge">心·考</span>
         <span class="brand-text">
           <strong>大学生心理健康模拟考场</strong>
-          <span id="headerSub">教育部标准 10 大模块 · 180 题原创库</span>
+          <span id="headerSub">10 章章节测验全库 · 共 200 题（83 单 + 41 多 + 76 判）</span>
         </span>
       </button>
 
@@ -70,9 +70,9 @@
     <!-- ============ 视图 1：选卷、专项与工具入口页 ============ -->
     <section id="viewStart" class="view">
       <div class="hero">
-        <span class="hero-kicker">依据教育部《普通高等学校学生心理健康教育课程教学基本要求》原创命制 · 零外链秒开</span>
+        <span class="hero-kicker">收录课程 1.6–10.6 全部 10 章章节测验 · 共 200 题（仅限本地自用复习）</span>
         <h1>大学生心理健康教育模拟考场</h1>
-        <p>完整覆盖心理健康标准、大学适应、自我意识、人格、情绪 ABC、人际沟通、恋爱与性健康、学习生涯、压力网络与危机干预 10 大模块。支持均衡随机抽卷、两套 100 分固定模拟卷、分模块刷题、错题重练与本地自定义题库导入。</p>
+        <p>完整收录第 1–10 章全部测验原题（83 单选 + 41 多选 + 76 判断，兼容 4–6 选项）。支持均衡随机 100 分综合卷、两套零重复模拟卷、10 章原卷直达、全库分章刷题、错题重练与本地自定义题库导入。</p>
       </div>
 
       <!-- 做题模式单选切换：模拟考试 / 刷题解析 -->
@@ -95,6 +95,15 @@
 
       <!-- 4 张核心入口卡片（随机卷 / 卷 A / 卷 B / 全库分模块专项刷），由 app.js 渲染 -->
       <div id="paperGrid" class="paper-grid" aria-label="试卷与练习列表"></div>
+
+      <!-- 10 章原卷直达区（每章 20 题 / 每题 5 分 = 100 分，30 分钟） -->
+      <section class="chapter-section" aria-labelledby="chapterSectionTitle">
+        <div class="chapter-section-head">
+          <h2 id="chapterSectionTitle">📚 10 章原卷直达（每章 20 题 · 满分 100 分）</h2>
+          <span>按原章节测验顺序逐章巩固，每题 5 分，限时 30 分钟</span>
+        </div>
+        <div id="chapterGrid" class="chapter-grid" aria-label="十章原卷入口"></div>
+      </section>
 
       <!-- 快捷工具条：错题本 / 考点速记 / 导入自定义题库 -->
       <div class="tool-strip" aria-label="快捷工具">
@@ -125,15 +134,15 @@
       <section class="tips-bar" aria-label="使用说明">
         <div class="tip-item">
           <strong>题型与满分规则</strong>
-          模拟卷共 70 题 / 100 分：单选 40×1.5=60 分 + 多选 10×2=20 分 + 判断 20×1=20 分，覆盖 10 大模块。
+          综合模拟卷 70 题 / 100 分（60 分钟）：单选 40×1.5 + 多选 10×2 + 判断 20×1；单章原卷 20 题 / 100 分（每题 5 分，30 分钟）。
         </div>
         <div class="tip-item">
           <strong>多选判分说明</strong>
-          采用高校机考主流规则：多选题必须与标准答案完全一致才得 2 分，错选、漏选或多选均得 0 分。
+          采用高校机考主流规则：多选题必须与标准答案完全一致才得分，错选、漏选或多选均得 0 分（支持 A–F 多选）。
         </div>
         <div class="tip-item">
           <strong>纯本地隐私保存</strong>
-          所有答卷草稿、成绩、标疑、错题本与导入的自定义题目仅存在浏览器 localStorage（键 <code>psychology_exam_v1</code>）。
+          所有答卷草稿、成绩、标疑、错题本与导入的自定义题目仅存在浏览器 localStorage（键 <code>psychology_exam_v2</code>）。
         </div>
       </section>
     </section>

@@ -490,16 +490,16 @@
       <a class="subject-card psychology" href="./psychology/">
         <div class="card-top">
           <div class="card-icon" aria-hidden="true">🧠</div>
-          <span class="status-pill" id="psy-pill">180 题原创库</span>
+          <span class="status-pill" id="psy-pill">10 章 200 题全库</span>
         </div>
         <div>
           <h2>大学生心理健康模拟考场</h2>
-          <p class="card-desc">依据教育部高校心理健康教学基本要求原创 10 大模块 180 题库（100 单 + 30 多 + 50 判），支持均衡随机 100 分卷、卷 A/B、错题本、模块诊断与本地自定义题库导入。</p>
+          <p class="card-desc">完整收录课程 1.6–10.6 全部 10 章章节测验原题（200 题：83 单 + 41 多 + 76 判），支持随机 100 分卷、卷 A/B、10 章原卷直达、错题本与本地自定义导入。</p>
         </div>
         <div class="feature-tags">
-          <span>180 题原创库</span>
+          <span>10 章 200 题全库</span>
+          <span>10 章原卷直达</span>
           <span>随机 100 分卷</span>
-          <span>10 大模块诊断</span>
           <span>错题本/可导入</span>
         </div>
         <div class="card-stats">
@@ -777,9 +777,9 @@
         const pill = document.getElementById("psy-pill");
         const note = document.getElementById("psy-stat");
         try {
-          const raw = localStorage.getItem("psychology_exam_v1");
+          const raw = localStorage.getItem("psychology_exam_v2");
           if (!raw) {
-            note.textContent = "随机 100 分卷 · 卷 A/B · 全库分模块专项";
+            note.textContent = "随机 100 分卷 · 卷 A/B · 10 章原卷直达";
             return;
           }
           const data = JSON.parse(raw);
@@ -787,17 +787,21 @@
           const scores = ["random", "paperA", "paperB"]
             .map((k) => sessions[k] && sessions[k].bestScore)
             .filter((v) => typeof v === "number");
+          const chDone = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+            .filter((n) => sessions["ch" + n] && typeof sessions["ch" + n].bestScore === "number").length;
           const wrongCount = Array.isArray(data.wrongIds) ? data.wrongIds.length : 0;
           const customCount = Array.isArray(data.customQuestions) ? data.customQuestions.length : 0;
           if (scores.length) {
             const best = Math.max.apply(null, scores);
             pill.textContent = "最高 " + best + " 分";
             pill.classList.add("has-progress");
-            note.textContent = "已考 " + scores.length + " 套 · 错题 " + wrongCount + " 题" + (customCount ? " · 自定义 " + customCount + " 题" : "");
-          } else if (wrongCount || customCount) {
-            note.textContent = "错题 " + wrongCount + " 题 · 自定义导入 " + customCount + " 题";
+            note.textContent = "综合 " + scores.length + " 套 · 原卷 " + chDone + "/10 章 · 错题 " + wrongCount + " 题" + (customCount ? " · 自定义 " + customCount : "");
+          } else if (chDone || wrongCount || customCount) {
+            pill.textContent = "原卷 " + chDone + "/10 章";
+            if (chDone > 0) pill.classList.add("has-progress");
+            note.textContent = "已完原卷 " + chDone + "/10 章 · 错题 " + wrongCount + " 题" + (customCount ? " · 自定义 " + customCount : "");
           } else {
-            note.textContent = "随机 100 分卷 · 卷 A/B · 全库分模块专项";
+            note.textContent = "随机 100 分卷 · 卷 A/B · 10 章原卷直达";
           }
         } catch (e) {
           note.textContent = "点击进入大学生心理健康模拟考场";
