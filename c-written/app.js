@@ -654,9 +654,9 @@
   function renderStartView() {
     activeExam = null;
     switchView("start");
-    $("headerSub").textContent = "临时出新卷 + 自由练习模式 · 全代码 GCC 核验";
+    $("headerSub").textContent = "动态组卷 · GCC 核验";
     $("bankSummaryText").textContent =
-      `精干母题库：单选 ${BANK.single.length} + 填空 ${BANK.blank.length} + 判断 ${BANK.judge.length} + 程序阅读 ${BANK.reading.length} + 程序填空 ${BANK.codeFill.length} 套（全部 C 程序已过本机 GCC -std=c99 校验），外加 5 类现场随机参数造题器。`;
+      `单选 ${BANK.single.length} · 填空 ${BANK.blank.length} · 判断 ${BANK.judge.length} · 阅读 ${BANK.reading.length} · 程序填空 ${BANK.codeFill.length} · 5 类造题`;
 
     // 初始化 8 大模块复选框（只渲染一次避免丢勾选）
     if (!$("cfgTopicBoxes").children.length) {

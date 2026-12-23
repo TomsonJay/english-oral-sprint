@@ -309,16 +309,15 @@
     const masteredCount = Object.keys(store.masteredIds || {}).length;
 
     $("bankSummaryText").textContent =
-      `内置 ${stCount} 道课本级精选母题（单选 ${DATA.bank.single.length} · 填空 ${DATA.bank.blank.length} · 计算 ${DATA.bank.calc.length} · 应用证明 ${DATA.bank.proof.length}）` +
-      ` + ${GEN.count} 类无限随机参数造题器` +
-      (customCount ? ` + ${customCount} 道自定义导入原题` : "") + "。";
+      `${stCount} 母题 + ${GEN.count} 类随机造题器` +
+      (customCount ? ` + ${customCount} 导入题` : "");
 
     $("statTotalBank").textContent = String(stCount + customCount);
     $("statGenCount").textContent = String(GEN.count);
     $("statMastered").textContent = String(masteredCount);
     $("statWrong").textContent = String(wrongCount);
-    $("wrongBookCount").textContent = `当前 ${wrongCount} 道待巩固错题`;
-    $("customCountBadge").textContent = `可追加《简明高数》原题（当前 ${customCount} 题）`;
+    $("wrongBookCount").textContent = `错题 ${wrongCount} 道`;
+    $("customCountBadge").textContent = `已导入 ${customCount} 题`;
   }
 
   function renderHistory() {

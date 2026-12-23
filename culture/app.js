@@ -339,11 +339,10 @@ function home() {
       'route card'
     );
   }).join('')}
-  <div class="card route reserved"><div class="row"><div class="round">${icon('book', 24)}</div><div><b>材料题</b><div class="muted">1 题 × 20 分 · 暂留空</div></div></div><div class="muted" style="margin-top:13px">暂未提供材料题，本次模考按前三项 80 分计算。</div></div></section>
+  <div class="card route reserved"><div class="row"><div class="round">${icon('book', 24)}</div><div><b>材料题</b><div class="muted">1 题 × 20 分 · 暂留空</div></div></div><div class="muted" style="margin-top:10px">暂未收录 · 模考按 80 分计</div></div></section>
   <div class="between heading"><h2>复习工具</h2>${db.result ? plain('result', '上次答卷　›') : ''}</div>
   <section class="card">
     <div class="tools">${small('export', '导出进度')}${small('import', '导入进度')}${small('set:2', '简答背诵')}${btn('resetAll', '重置本地进度', 'btn btn-sm btn-danger')}</div>
-    <p class="note" style="margin-bottom:0">题目和参考答案来自三份《素养》汇总表，原样保留顺序。进度保存在当前浏览器 <code>culture_sprint_v1</code>，换设备前可先导出备份。</p>
   </section>`;
 }
 

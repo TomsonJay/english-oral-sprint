@@ -187,12 +187,14 @@ math {
   max-width: 1180px; margin: 0 auto; padding: 6px 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
+/* 顶部跨科导航：单行紧凑排布，窄屏横向滚动不折行撑高顶栏 */
 .portal-links {
   display: flex; align-items: center; gap: 6px;
-  overflow-x: auto; scrollbar-width: thin; padding-bottom: 1px;
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 1px;
 }
+.portal-links::-webkit-scrollbar { display: none; }
 .portal-chip {
-  font-size: 12px; font-weight: 600; text-decoration: none;
+  flex: 0 0 auto; font-size: 12px; font-weight: 600; text-decoration: none;
   color: var(--ink-muted); background: var(--surface);
   border: 1px solid var(--border); border-radius: 999px;
   padding: 3px 10px; white-space: nowrap;
@@ -277,22 +279,24 @@ math {
 }
 .link-btn:hover { text-decoration: underline; }
 
-/* 主容器 */
-.page-wrap { max-width: 1180px; margin: 0 auto; padding: 22px 16px 56px; }
-.hero { text-align: center; margin-bottom: 24px; }
+/* 主容器（精简顶部留白） */
+.page-wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+.hero { text-align: center; margin-bottom: 18px; }
 .hero-kicker {
   display: inline-block; padding: 4px 12px; border-radius: 999px;
   font-size: 12px; font-weight: 600;
   background: var(--brand-soft); color: var(--brand);
   border: 1px solid var(--brand-line); margin-bottom: 10px;
 }
-.hero h1 { margin: 0 0 8px; font-size: clamp(24px, 4vw, 34px); letter-spacing: -0.02em; }
-.hero p { margin: 0 auto 6px; max-width: 720px; font-size: 14.5px; color: var(--ink-muted); line-height: 1.6; }
-.hero .book-note {
-  font-size: 12.5px; color: var(--ink-muted);
-  display: inline-block; padding: 3px 10px; border-radius: 8px;
-  background: var(--surface); border: 1px dashed var(--border);
+.hero h1 { margin: 0 0 6px; font-size: clamp(22px, 3.6vw, 30px); letter-spacing: -0.02em; }
+.hero p { margin: 0 auto; max-width: 680px; font-size: 13.5px; color: var(--ink-muted); line-height: 1.5; }
+/* 教材与题库默认折叠说明 */
+.help-details {
+  max-width: 640px; margin: 16px auto 0;
+  font-size: 12.5px; color: var(--ink-muted); text-align: center;
 }
+.help-details summary { cursor: pointer; font-weight: 600; }
+.help-details p { margin: 8px 0 0; line-height: 1.6; }
 
 /* 首页双核布局 */
 .hub-grid {

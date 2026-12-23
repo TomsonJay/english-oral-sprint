@@ -34,7 +34,6 @@
           <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
           <a class="portal-chip" href="../math/index.html">∫ 高等数学</a>
         </nav>
-        <span class="portal-tag">期末八科备考云端站 · 纯静态</span>
       </div>
     </div>
 
@@ -43,7 +42,7 @@
         <span class="brand-badge">C·笔</span>
         <span class="brand-text">
           <strong>C 语言笔试动态考场</strong>
-          <span id="headerSub">临时出新卷 + 自由练习模式 · 全代码 GCC 核验</span>
+          <span id="headerSub">动态组卷 · GCC 核验</span>
         </span>
       </button>
 
@@ -69,9 +68,8 @@
     <!-- ============ 视图 1：动态组卷与自由练习双核首页 ============ -->
     <section id="viewStart" class="view">
       <div class="hero">
-        <span class="hero-kicker">每次点击现场出新卷 · 含参数化实时造题 · 零外链秒开</span>
-        <h1>临时出一套全新 C 语言笔试试卷</h1>
-        <p id="bankSummaryText">正在读取已通过 GCC 核验的母题库…</p>
+        <h1>C 语言笔试考场</h1>
+        <p id="bankSummaryText">加载题库中…</p>
       </div>
 
       <div class="hub-grid">
@@ -81,7 +79,7 @@
             <span class="hub-icon" aria-hidden="true">🎲</span>
             <div>
               <h2>临时生成新试卷</h2>
-              <p class="muted small">按真实考纲现场抽题 + 洗牌选项 + 现造随机参数题</p>
+              <p class="muted small">现场抽题 · 随机参数造题</p>
             </div>
           </div>
 
@@ -89,16 +87,16 @@
             <label class="cfg-field">
               <span>试卷蓝图</span>
               <select id="cfgBlueprint">
-                <option value="standard">标准考纲卷（90 分钟 / 100 分：10单+5填+5判+8阅+1程序填空）</option>
-                <option value="quick">快速热身卷（30 分钟 / 50 分：5单+3填+3判+4阅）</option>
+                <option value="standard">标准卷（90 分钟 / 100 分）</option>
+                <option value="quick">热身卷（30 分钟 / 50 分）</option>
               </select>
             </label>
             <label class="cfg-field">
               <span>抽题策略</span>
               <select id="cfgStrategy">
-                <option value="smart">智能防重（优先未做 / 错题）</option>
-                <option value="random">完全随机打乱</option>
-                <option value="wrong">高频错题强化优先</option>
+                <option value="smart">智能防重</option>
+                <option value="random">完全随机</option>
+                <option value="wrong">错题强化</option>
               </select>
             </label>
             <label class="cfg-field">
@@ -114,11 +112,11 @@
           <div class="cfg-toggles">
             <label class="check-pill">
               <input type="checkbox" id="cfgParametric" checked />
-              <span>混入现场随机参数题（枚举 / 逗号 / 短路 / switch / 指针）</span>
+              <span>混入随机参数题</span>
             </label>
             <label class="check-pill">
               <input type="checkbox" id="cfgShuffleOpts" checked />
-              <span>A/B/C/D 选项随机洗牌</span>
+              <span>选项随机洗牌</span>
             </label>
           </div>
 
@@ -142,7 +140,7 @@
             <span class="hub-icon practice-icon" aria-hidden="true">📘</span>
             <div>
               <h2>自由练习模式</h2>
-              <p class="muted small">不限时 · 按题型/知识点/错题随心刷 · 随做随核对</p>
+              <p class="muted small">不限时 · 随做随核对</p>
             </div>
           </div>
 
@@ -154,10 +152,6 @@
             <button type="button" class="btn btn-ghost btn-block" id="btnPracticeWrong">❌ 专刷错题本</button>
             <button type="button" class="btn btn-ghost btn-block" id="btnGenDynamicDrill">✨ 现造 3 道动态追踪题</button>
           </div>
-
-          <p class="muted small" style="margin:auto 0 0;line-height:1.55">
-            练习时每题都带“核对解析”“标记已掌握”和“标疑”，做错的题会自动收进错题本，跨临时试卷互通！
-          </p>
         </article>
       </div>
 
@@ -189,11 +183,11 @@
             <input type="checkbox" id="chkFlagOnly" />
             <span>仅看标疑</span>
           </label>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnNewFromExam">🎲 再出一套</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnNewFromExam">🎲 换一卷</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnPrintPaper">🖨️ 打印试卷</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnPrintAnswer">📋 打印答案</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
-          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做本卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出</button>
+          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做</button>
         </div>
       </div>
 

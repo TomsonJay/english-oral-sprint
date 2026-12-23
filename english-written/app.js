@@ -460,9 +460,9 @@
   function renderStartView() {
     activeExam = null;
     switchView("start");
-    $("headerSub").textContent = "临时出新卷 + 自由练习模式 · U1–U5 真题动态挖空";
+    $("headerSub").textContent = "动态组卷 · 6 大专项";
     $("poolSummary").textContent =
-      `精干模块化母题池：听力 ${BANK.listening.length} 段（30 题）+ 教材 U1–U5 Reading 1 动态选词池（每篇 13 候选词可重挖）+ 仔细阅读 ${BANK.reading.length} 篇 + 信息匹配 ${BANK.matching.length} 篇 + 作文 ${BANK.writing.length} 题。`;
+      `听力 ${BANK.listening.length} 段 · U1–U5 选词 · 阅读 ${BANK.reading.length} 篇 · 匹配 ${BANK.matching.length} 篇 · 作文 ${BANK.writing.length} 题`;
 
     const wrongCnt = Object.keys(store.wrongMap).length;
     $("practiceStatsGrid").innerHTML = `

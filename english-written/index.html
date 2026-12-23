@@ -33,7 +33,6 @@
           <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
           <a class="portal-chip" href="../math/index.html">∫ 高等数学</a>
         </nav>
-        <span class="portal-tag">期末八科备考云端站 · 纯静态</span>
       </div>
     </div>
 
@@ -42,7 +41,7 @@
         <span class="brand-badge">EN·笔</span>
         <span class="brand-text">
           <strong>英语笔试动态考场</strong>
-          <span id="headerSub">临时出新卷 + 自由练习模式 · U1–U5 真题动态挖空</span>
+          <span id="headerSub">动态组卷 · 6 大专项</span>
         </span>
       </button>
 
@@ -68,9 +67,8 @@
     <!-- ============ 视图 1：动态组卷与自由练习双核首页 ============ -->
     <section id="viewStart" class="view">
       <div class="hero">
-        <span class="hero-kicker">每次点击现场拼新卷 · U1–U5 课文实时重挖空 · 零外链秒开</span>
-        <h1>临时出一套全新英语笔试试卷</h1>
-        <p id="poolSummary">正在读取模块化考纲母题池…</p>
+        <h1>英语笔试考场</h1>
+        <p id="poolSummary">加载题库中…</p>
       </div>
 
       <div class="hub-grid">
@@ -80,27 +78,27 @@
             <span class="hub-icon" aria-hidden="true">🎲</span>
             <div>
               <h2>临时生成新试卷</h2>
-              <p class="muted small">严格按考纲拼满 100 分 / 120 分钟（听力20 + 选词20 + 阅读30 + 匹配15 + 作文15）</p>
+              <p class="muted small">100 分 · 120 分钟</p>
             </div>
           </div>
 
           <div class="config-grid">
             <label class="cfg-field">
-              <span>抽题防重策略</span>
+              <span>抽题策略</span>
               <select id="cfgStrategy">
-                <option value="smart">智能防重（优先未做内容）</option>
-                <option value="random">完全随机抽选</option>
+                <option value="smart">智能防重</option>
+                <option value="random">完全随机</option>
               </select>
             </label>
             <label class="cfg-field">
-              <span>Part II 选词填空范围</span>
+              <span>选词填空范围</span>
               <select id="cfgClozeUnit">
-                <option value="random">U1–U5 随机抽 1 篇</option>
-                <option value="bank-u1">指定 Unit 1 · 中国创新</option>
-                <option value="bank-u2">指定 Unit 2 · 跨文化游记</option>
-                <option value="bank-u3">指定 Unit 3 · 长跑来信</option>
-                <option value="bank-u4">指定 Unit 4 · 购物与习惯</option>
-                <option value="bank-u5">指定 Unit 5 · 故事与疗愈</option>
+                <option value="random">U1–U5 随机</option>
+                <option value="bank-u1">Unit 1 · 中国创新</option>
+                <option value="bank-u2">Unit 2 · 跨文化游记</option>
+                <option value="bank-u3">Unit 3 · 长跑来信</option>
+                <option value="bank-u4">Unit 4 · 购物与习惯</option>
+                <option value="bank-u5">Unit 5 · 故事与疗愈</option>
               </select>
             </label>
           </div>
@@ -108,15 +106,15 @@
           <div class="cfg-toggles">
             <label class="check-pill">
               <input type="checkbox" id="cfgDynamicReblank" checked />
-              <span>动态重挖 10 空 &amp; 打乱 A–O 词库</span>
+              <span>动态重挖 10 空</span>
             </label>
             <label class="check-pill">
               <input type="checkbox" id="cfgShuffleOpts" checked />
-              <span>选项 A–D 与信息匹配题序洗牌</span>
+              <span>选项随机洗牌</span>
             </label>
           </div>
 
-          <button type="button" class="btn btn-primary btn-lg btn-block" id="btnGeneratePaper">🎲 临时生成一套新试卷</button>
+          <button type="button" class="btn btn-primary btn-lg btn-block" id="btnGeneratePaper">🎲 生成新试卷</button>
         </article>
 
         <!-- 右卡：📘 自由练习模式 -->
@@ -125,7 +123,7 @@
             <span class="hub-icon practice-icon" aria-hidden="true">📘</span>
             <div>
               <h2>自由练习模式</h2>
-              <p class="muted small">不限时 · 6 大专项随点随刷 · 选词填空支持一键换一组挖空</p>
+              <p class="muted small">不限时 · 6 大专项</p>
             </div>
           </div>
 
@@ -166,11 +164,11 @@
             <input type="checkbox" id="chkWrongOnly" />
             <span>仅看错题</span>
           </label>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnNewFromExam">🎲 再出一套</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnNewFromExam">🎲 换一卷</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnPrintPaper">🖨️ 打印试卷</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnPrintAnswer">📋 打印答案</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
-          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetSession">重做本卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出</button>
+          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetSession">重做</button>
         </div>
       </div>
 

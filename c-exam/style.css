@@ -43,10 +43,15 @@ html, body {
   padding: 6px 18px; background: #2c5aa0;
   color: #fff; z-index: 20; gap: 12px; flex-wrap: nowrap;
 }
-.topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
-.site-links { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; flex-wrap: wrap; }
+.topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+/* 顶部跨科导航：单行紧凑排布，窄屏横向滚动不折行撑高顶栏 */
+.site-links {
+  display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0;
+  flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+}
+.site-links::-webkit-scrollbar { display: none; }
 .site-link {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto;
   color: rgba(255, 255, 255, .94); text-decoration: none;
   font-size: 12.5px; font-weight: 600; white-space: nowrap;
   padding: 4px 10px; border-radius: 999px;
@@ -179,7 +184,7 @@ html, body {
 .start-card {
   width: 100%; max-width: 720px; background: var(--panel);
   border: 1px solid var(--border); border-radius: 16px;
-  padding: 32px 38px; box-shadow: var(--shadow);
+  padding: 24px 30px; box-shadow: var(--shadow);
 }
 .start-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .start-card h1 { margin: 0 0 4px; font-size: 26px; }
@@ -212,7 +217,22 @@ html, body {
 }
 .mode-btn.active strong { color: var(--accent-dark); }
 
-.rules { display: grid; gap: 11px; margin-bottom: 18px; }
+/* 考试规则默认折叠容器 */
+.rules-details {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 10px 14px;
+}
+.rules-details summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rules-details[open] summary { margin-bottom: 12px; color: var(--text); }
+.rules { display: grid; gap: 10px; margin-bottom: 4px; }
 .rule-item { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; }
 .rule-num {
   flex: 0 0 22px; height: 22px; border-radius: 50%; background: #e8effb;

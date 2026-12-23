@@ -24,16 +24,22 @@
       gap: 10px;
       font-size: 12px;
     }
+    /* 顶部跨科导航：单行紧凑排布，窄屏横向滚动不折行撑高顶栏 */
     .portal-bar-links {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .portal-bar-links::-webkit-scrollbar { display: none; }
     .portal-chip {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      flex: 0 0 auto;
+      white-space: nowrap;
       padding: 2px 10px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -73,7 +79,7 @@
     <!-- 轻量跨科目切换条：可随时返回总站或跳转 C 语言模拟考试 -->
     <div class="portal-bar">
       <div class="portal-bar-inner">
-        <nav class="portal-bar-links" aria-label="七科导航">
+        <nav class="portal-bar-links" aria-label="八科导航">
           <a class="portal-chip" href="../index.html">← 总站</a>
           <a class="portal-chip" href="./index.html" aria-current="page">🎙️ 英语口语</a>
           <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
@@ -84,7 +90,6 @@
           <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
           <a class="portal-chip" href="../math/index.html">∫ 高等数学</a>
         </nav>
-        <span class="portal-bar-tag">七科期末备考云端站</span>
       </div>
     </div>
     <div class="topbar-inner">

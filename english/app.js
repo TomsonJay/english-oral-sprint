@@ -638,10 +638,10 @@
       <div class="card hero">
         <div class="hero-top">
           <div>
-            <h1>明天口语模拟考，今天把题库稳稳吃透！</h1>
-            <p>总分 = (朗读 + 翻译) ÷ 2，两项都是 30 秒倒计时。点任意一关直接开练，进度自动存在本机。</p>
+            <h1>英语口语 30s 冲刺</h1>
+            <p>朗读 + 翻译各 30s · 进度存本机</p>
           </div>
-          <button type="button" class="btn btn-primary" id="heroStartMockBtn" style="background:#ffffff;color:#1e3a5f;">🎯 立刻来一轮 30s 模拟</button>
+          <button type="button" class="btn btn-primary" id="heroStartMockBtn" style="background:#ffffff;color:#1e3a5f;">🎯 30s 模拟</button>
         </div>
         <div class="stats-grid">
           <div class="stat-box">
@@ -672,8 +672,8 @@
         <div class="stage-card">
           <div class="stage-head">
             <div>
-              <h3 class="stage-title">第一关 · 60 句翻译四包拿下</h3>
-              <p class="stage-desc">最怕考场冷场！先用遮罩模式记“触发词 + 主干语序”，平均 10 秒弹出 1 句。</p>
+              <h3 class="stage-title">第一关 · 60 句翻译</h3>
+              <p class="stage-desc">遮罩背触发词与语序</p>
             </div>
             <span class="badge badge-primary">${transOk}/60</span>
           </div>
@@ -692,7 +692,7 @@
           <div class="stage-head">
             <div>
               <h3 class="stage-title">第二关 · 朗读硬骨头 14 篇</h3>
-              <p class="stage-desc">#41–50《理解当代中国》专有名词密集，#37–40 文化与演讲（含 #40 全库最长 72 词）。</p>
+              <p class="stage-desc">#37–50 专有名词与长段</p>
             </div>
             <span class="badge badge-amber">${hardOk}/14</span>
           </div>
@@ -706,8 +706,8 @@
         <div class="stage-card">
           <div class="stage-head">
             <div>
-              <h3 class="stage-title">第三关 · 课文 36 篇 + 避坑预警</h3>
-              <p class="stage-desc">#01–36 比较眼熟，重点扫生词。务必盯紧 #24 考纲特别说明，及 ${longCount} 篇 ≥69 词超长预警。</p>
+              <h3 class="stage-title">第三关 · 课文 36 篇</h3>
+              <p class="stage-desc">#01–36 课文，盯紧 #24 与超长篇</p>
             </div>
             <span class="badge badge-green">${tbOk}/36</span>
           </div>
@@ -722,8 +722,8 @@
         <div class="stage-card">
           <div class="stage-head">
             <div>
-              <h3 class="stage-title">第四关 · 30 秒全真模拟 + 错题清零</h3>
-              <p class="stage-desc">随机抽 1 篇朗读 + 3 句翻译严格掐 30 秒，按官方公式估算总分，卡壳自动进错题本。</p>
+              <h3 class="stage-title">第四关 · 30s 模拟 &amp; 错题</h3>
+              <p class="stage-desc">1 朗读 + 3 翻译，掐 30s 估分</p>
             </div>
             <span class="badge ${store.stats.mockBestScore !== null ? "badge-green" : ""}">
               ${store.stats.mockBestScore !== null ? `最高 ${store.stats.mockBestScore} 分` : "待开考"}

@@ -49,20 +49,19 @@
       <div class="start-head">
         <div>
           <h1 id="start-title">C 语言模拟考试</h1>
-          <p class="subtitle" id="start-subtitle">限时作答 · 纯黑盒评测 · 自动评分与评级</p>
+          <p class="subtitle" id="start-subtitle">黑盒评测 · 自动判分</p>
         </div>
-        <span class="cloud-chip" title="纯前端静态托管，进度自动保存在当前浏览器">纯静态版</span>
       </div>
 
       <!-- 模式切换：模拟考试 / 自由练习 -->
       <div class="mode-switch" role="radiogroup" aria-label="选择模式">
         <button type="button" class="mode-btn active" data-mode="exam" role="radio" aria-checked="true">
           <strong>📝 模拟考试模式</strong>
-          <span>随机抽 10 题 · 8 题满分（100 分）· 120 分钟</span>
+          <span>10 题 · 8 题满分 · 120 分钟</span>
         </button>
         <button type="button" class="mode-btn" data-mode="practice" role="radio" aria-checked="false">
           <strong>🛠️ 自由练习模式</strong>
-          <span>按勾选范围全出 · 不限时 · 不评等级</span>
+          <span>按筛选范围全出 · 不限时</span>
         </button>
       </div>
 
@@ -80,28 +79,32 @@
         <p id="cb-start-msg" class="cb-msg">首次使用需加载浏览器端 C 编译器，加载后自动缓存，之后秒开</p>
       </div>
 
-      <div class="rules">
-        <div class="rule-item">
-          <span class="rule-num">1</span>
-          <div><b>题量</b><span id="rule-count">10 道编程题</span><span id="rule-count-note">（从已启用题库随机抽取，不足时全抽）</span></div>
+      <!-- 考试规则默认折叠，保留全部 rule-* ID 供 app.js 动态更新 -->
+      <details class="rules-details">
+        <summary>考试规则与评分标准</summary>
+        <div class="rules">
+          <div class="rule-item">
+            <span class="rule-num">1</span>
+            <div><b>题量</b><span id="rule-count">10 道编程题</span><span id="rule-count-note">（从已启用题库随机抽取，不足时全抽）</span></div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">2</span>
+            <div><b>时长</b><span id="rule-duration">120 分钟</span><span id="rule-duration-note">，时间到自动结算</span></div>
+          </div>
+          <div class="rule-item">
+            <span class="rule-num">3</span>
+            <div><b>提交</b>可反复提交，每次立刻给出结果；纯黑盒 I/O 判题，不限制实现方式</div>
+          </div>
+          <div class="rule-item" id="rule-finish-item">
+            <span class="rule-num">4</span>
+            <div><b>交卷</b><span id="rule-finish-text">考试期间随时可点击右上角「提前交卷」；达到满分题数后会提示可随时交卷</span></div>
+          </div>
+          <div class="rule-item" id="rule-grade-item">
+            <span class="rule-num">5</span>
+            <div><b>评分</b><span id="rule-grade">答对 8 题即得 100 分满分；答对 8 题及以上 A（优秀·满分），答对 6–7 题 B（良好），答对 5 题 C（合格），答对 4 题及以下 D（不合格）</span></div>
+          </div>
         </div>
-        <div class="rule-item">
-          <span class="rule-num">2</span>
-          <div><b>时长</b><span id="rule-duration">120 分钟</span><span id="rule-duration-note">，时间到自动结算</span></div>
-        </div>
-        <div class="rule-item">
-          <span class="rule-num">3</span>
-          <div><b>提交</b>可反复提交，每次立刻给出结果；纯黑盒 I/O 判题，不限制实现方式</div>
-        </div>
-        <div class="rule-item" id="rule-finish-item">
-          <span class="rule-num">4</span>
-          <div><b>交卷</b><span id="rule-finish-text">考试期间随时可点击右上角「提前交卷」；达到满分题数后会提示可随时交卷</span></div>
-        </div>
-        <div class="rule-item" id="rule-grade-item">
-          <span class="rule-num">5</span>
-          <div><b>评分</b><span id="rule-grade">答对 8 题即得 100 分满分；答对 8 题及以上 A（优秀·满分），答对 6–7 题 B（良好），答对 5 题 C（合格），答对 4 题及以下 D（不合格）</span></div>
-        </div>
-      </div>
+      </details>
 
       <!-- 题池状态摘要与自定义筛选入口 -->
       <div class="bank-summary-box">
@@ -109,7 +112,7 @@
           <span class="bank-summary-label">当前题池</span>
           <strong id="bank-summary">正在加载题库统计…</strong>
         </div>
-        <button id="btn-open-bank" type="button" class="btn btn-outline">自定义考试题库 / 难度筛选</button>
+        <button id="btn-open-bank" type="button" class="btn btn-outline">题库 / 难度筛选</button>
       </div>
 
       <div class="start-form">
@@ -117,7 +120,7 @@
         <input id="student-name" type="text" maxlength="20" placeholder="输入你的姓名，用于成绩单">
         <button id="btn-start" type="button" class="btn btn-primary btn-lg">开始考试</button>
       </div>
-      <p class="hint" id="start-hint">进度与自定义题库筛选自动保存在当前浏览器本地，刷新不丢失。</p>
+      <p class="hint" id="start-hint">进度自动保存在本机</p>
     </div>
   </section>
 

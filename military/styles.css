@@ -107,16 +107,21 @@ h1, h2, p { margin: 0; }
   gap: 10px;
   font-size: 12px;
 }
+/* 顶部跨科导航：单行紧凑排布，窄屏横向滚动不折行撑高顶栏 */
 .portal-links {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.portal-links::-webkit-scrollbar { display: none; }
 .portal-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 auto;
   padding: 2px 10px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -141,12 +146,13 @@ h1, h2, p { margin: 0; }
 @media (max-width: 680px) { .portal-tag { display: none; } }
 
 /* ======================== 顶部检索头图区 ======================== */
+/* 收紧头图上下内边距，给搜索结果留出更多首屏空间 */
 header.hero {
   position: relative;
   isolation: isolate;
   background: linear-gradient(117deg, #102c46, #194b60 68%, #20605f);
   color: #ffffff;
-  padding: 22px 0 28px;
+  padding: 16px 0 20px;
   overflow: hidden;
 }
 header.hero > .wrap { position: relative; }

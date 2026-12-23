@@ -34,7 +34,6 @@
           <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
           <a class="portal-chip" href="./index.html" aria-current="page">∫ 高等数学</a>
         </nav>
-        <span class="portal-tag">期末八科备考总站 · 纯静态</span>
       </div>
     </div>
 
@@ -43,7 +42,7 @@
         <span class="brand-badge">∫dx</span>
         <span class="brand-text">
           <strong>高等数学（上册）纯随机考场</strong>
-          <span id="headerSub">全真 100 分动态组卷 · 原生 MathML 零外链渲染</span>
+          <span id="headerSub">上册 6 章 · 随机出卷</span>
         </span>
       </button>
 
@@ -71,10 +70,8 @@
     <!-- ============ 视图 1：纯随机出卷 & 自由刷题双核首页 ============ -->
     <section id="viewStart" class="view">
       <div class="hero">
-        <span class="hero-kicker">零外链 MathML 排版 · 110 道精选母题 + 18 类无限随机造题 · 进度本地保存</span>
-        <h1>每次点击，纯随机出一套高数上册新卷</h1>
-        <p id="bankSummaryText">正在读取题库与参数化造题引擎…</p>
-        <p class="book-note">当前按《简明高等数学（上册）》（韩兆秀、王海敏，浙工商社）通用 6 章架构组织，支持导入原书例题 JSON 及后续按实体书目录对齐。</p>
+        <h1>高等数学（上册）考场</h1>
+        <p id="bankSummaryText">加载题库中…</p>
       </div>
 
       <div class="hub-grid">
@@ -83,8 +80,8 @@
           <div class="hub-card-head">
             <span class="hub-icon" aria-hidden="true">🎲</span>
             <div>
-              <h2>纯随机出一套全新试卷</h2>
-              <p class="muted small">跨章随机抽取母题 + 现场参数造题 + 选项洗牌</p>
+              <h2>纯随机出卷</h2>
+              <p class="muted small">跨章抽题 · 参数造题</p>
             </div>
           </div>
 
@@ -92,24 +89,24 @@
             <label class="cfg-field">
               <span>试卷蓝图</span>
               <select id="cfgBlueprint">
-                <option value="standard">全真期末卷（100 分 / 120 分钟：6单+6填+5计算+1应用证明）</option>
-                <option value="quick">快速热身卷（50 分 / 45 分钟：4单+4填+2计算+1证明选8分）</option>
-                <option value="objective">纯客观速刷卷（100 分 / 60 分钟：15单+10填全自动判分）</option>
+                <option value="standard">期末卷（100 分 / 120 分钟）</option>
+                <option value="quick">热身卷（50 分 / 45 分钟）</option>
+                <option value="objective">客观速刷（100 分 / 60 分钟）</option>
               </select>
             </label>
             <label class="cfg-field">
               <span>抽题策略</span>
               <select id="cfgStrategy">
-                <option value="pure_random">纯随机打乱（真·随机出卷）</option>
-                <option value="smart">智能防重（优先未做 / 少见题）</option>
-                <option value="wrong">高频错题优先强化</option>
+                <option value="pure_random">纯随机打乱</option>
+                <option value="smart">智能防重</option>
+                <option value="wrong">错题强化</option>
               </select>
             </label>
           </div>
 
           <div class="chapter-picker">
             <div class="chapter-picker-head">
-              <span>考试章节范围（默认上册全 6 章）</span>
+              <span>考试章节范围（默认全 6 章）</span>
               <button type="button" class="link-btn" id="btnToggleAllChapters">全选 / 反选</button>
             </div>
             <div id="chapterCheckList" class="chapter-chips"></div>
@@ -118,11 +115,11 @@
           <div class="cfg-toggles">
             <label class="check-pill">
               <input type="checkbox" id="cfgParametric" checked />
-              <span>混入现场随机参数造题（每次数字/系数都变）</span>
+              <span>混入随机参数造题</span>
             </label>
             <label class="check-pill">
               <input type="checkbox" id="cfgShuffleOpts" checked />
-              <span>A/B/C/D 选项随机洗牌</span>
+              <span>选项随机洗牌</span>
             </label>
           </div>
 
@@ -136,14 +133,14 @@
           <div class="hub-card-head">
             <span class="hub-icon soft-icon" aria-hidden="true">📘</span>
             <div>
-              <h2>自由刷题 &amp; 例题工具箱</h2>
-              <p class="muted small">分章精刷、公式速查与原书例题导入</p>
+              <h2>自由刷题 &amp; 工具箱</h2>
+              <p class="muted small">分章刷题 · 公式速查</p>
             </div>
           </div>
 
           <div class="mini-stats" id="homeStatsGrid">
             <div class="stat-box"><strong id="statTotalBank">110</strong><span>母题总数</span></div>
-            <div class="stat-box"><strong id="statGenCount">18</strong><span>随机造题器</span></div>
+            <div class="stat-box"><strong id="statGenCount">18</strong><span>造题器</span></div>
             <div class="stat-box"><strong id="statMastered">0</strong><span>已掌握</span></div>
             <div class="stat-box"><strong id="statWrong">0</strong><span>错题本</span></div>
           </div>
@@ -152,29 +149,29 @@
             <button type="button" class="tool-btn" id="btnOpenPractice">
               <span class="tool-icon" aria-hidden="true">✍️</span>
               <span class="tool-text">
-                <strong>进入自由刷题大厅</strong>
-                <span>按章/题型/难度筛选，随时现造 6 道新计算题</span>
+                <strong>自由刷题大厅</strong>
+                <span>筛选刷题 · 现场造新题</span>
               </span>
             </button>
             <button type="button" class="tool-btn" id="btnWrongBook">
               <span class="tool-icon" aria-hidden="true">❌</span>
               <span class="tool-text">
-                <strong>错题本专项重练</strong>
-                <span id="wrongBookCount">当前 0 道待巩固错题</span>
+                <strong>错题本重练</strong>
+                <span id="wrongBookCount">错题 0 道</span>
               </span>
             </button>
             <button type="button" class="tool-btn" id="btnOpenFormulas">
               <span class="tool-icon" aria-hidden="true">📖</span>
               <span class="tool-text">
-                <strong>高数上册公式速查手册</strong>
-                <span>等价无穷小 / 导数积分表 / ODE 套路一页通</span>
+                <strong>公式速查手册</strong>
+                <span>极限 / 导数 / 积分 / ODE</span>
               </span>
             </button>
             <button type="button" class="tool-btn" id="btnOpenImport">
               <span class="tool-icon" aria-hidden="true">📥</span>
               <span class="tool-text">
-                <strong>导入课本原书例题（JSON）</strong>
-                <span id="customCountBadge">可追加《简明高数》原题（当前 0 题）</span>
+                <strong>导入例题（JSON）</strong>
+                <span id="customCountBadge">已导入 0 题</span>
               </span>
             </button>
           </div>
@@ -189,6 +186,12 @@
         </div>
         <div id="historyList" class="history-list"></div>
       </section>
+
+      <!-- 教材与题库说明默认折叠，保持首页清爽 -->
+      <details class="help-details">
+        <summary>教材与题库说明</summary>
+        <p>按《简明高等数学（上册）》（韩兆秀、王海敏，浙工商社）6 章架构组织，支持导入原书例题 JSON。</p>
+      </details>
     </section>
 
     <!-- ============ 视图 2：考场作答与诊断视图 ============ -->
@@ -255,13 +258,12 @@
     <section id="viewPractice" class="view hidden">
       <div class="practice-head">
         <div>
-          <h2>自由刷题大厅</h2>
-          <p class="muted small">随做随核对答案与课本级分步解析，点击“现场造新题”无限刷同类型计算！</p>
+          <h2>自由刷题</h2>
         </div>
         <div class="practice-head-actions">
-          <button type="button" class="btn btn-sm btn-primary" id="btnSpawnBatch">✨ 现场再造 6 道随机新题</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnSpawnBatch">✨ 造 6 道新题</button>
           <button type="button" class="btn btn-sm btn-ghost" id="btnShufflePractice">🔀 洗牌</button>
-          <button type="button" class="btn btn-sm btn-ghost" id="btnPracticeHome">← 返回组卷</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPracticeHome">← 返回</button>
         </div>
       </div>
 
