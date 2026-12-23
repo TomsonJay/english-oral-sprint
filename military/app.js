@@ -362,6 +362,9 @@ function card(q) {
 function updateButtons() {
   $('#stars').innerHTML = ico('star', 17, book) + '收藏 ' + saved.size;
   $('#stars').setAttribute('aria-pressed', book);
+  // 全部题目已对齐官方标准答案时（waitTotal === 0），隐藏冗余的“待核对”筛选按钮
+  $('#pending').hidden = waitTotal === 0;
+  if (waitTotal === 0) waitOnly = false;
   $('#pending').innerHTML = ico('warn', 16) + (waitOnly ? '已筛待核对' : '只看待核对') + ' ' + waitTotal;
   $('#pending').setAttribute('aria-pressed', waitOnly);
   const revCount = Object.keys(corrections).length;
