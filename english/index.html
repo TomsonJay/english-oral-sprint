@@ -51,12 +51,18 @@
       outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
+    .portal-chip[aria-current="page"] {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+    }
     .portal-bar-tag {
       color: var(--ink-muted);
       font-size: 11.5px;
       white-space: nowrap;
     }
-    @media (max-width: 520px) {
+    @media (max-width: 680px) {
       .portal-bar-tag { display: none; }
     }
   </style>
@@ -67,11 +73,17 @@
     <!-- 轻量跨科目切换条：可随时返回总站或跳转 C 语言模拟考试 -->
     <div class="portal-bar">
       <div class="portal-bar-inner">
-        <nav class="portal-bar-links" aria-label="站点导航">
+        <nav class="portal-bar-links" aria-label="七科导航">
           <a class="portal-chip" href="../index.html">← 总站</a>
-          <a class="portal-chip" href="../c-exam/index.html">💻 C语言</a>
+          <a class="portal-chip" href="./index.html" aria-current="page">🎙️ 英语口语</a>
+          <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
+          <a class="portal-chip" href="../c-written/index.html">📘 C笔试</a>
+          <a class="portal-chip" href="../c-exam/index.html">💻 C上机</a>
+          <a class="portal-chip" href="../psychology/index.html">🧠 心理健康</a>
+          <a class="portal-chip" href="../culture/index.html">📖 思想素养</a>
+          <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
         </nav>
-        <span class="portal-bar-tag">双科期末备考云端站</span>
+        <span class="portal-bar-tag">七科期末备考云端站</span>
       </div>
     </div>
     <div class="topbar-inner">

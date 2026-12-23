@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- 声明同时支持浅色/深色主题，内联短脚本避免首屏主题闪烁 -->
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var _t = localStorage.getItem("portal_theme");
+      var _m = document.querySelector('meta[name="color-scheme"]');
+      if (_m) _m.content = (_t === "dark" || _t === "light") ? _t : "light dark";
+      if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t);
+    } catch (e) {}
+  </script>
+  <meta name="theme-color" content="#5b46e8" />
+  <title>C 语言程序设计 · 动态组卷与自由练习</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部粘性导航栏（含四科跨站切换） -->
+  <header class="topbar">
+    <div class="portal-bar">
+      <div class="portal-bar-inner">
+        <nav class="portal-links" aria-label="七科导航">
+          <a class="portal-chip" href="../index.html">← 总站</a>
+          <a class="portal-chip" href="../english/index.html">🎙️ 英语口语</a>
+          <a class="portal-chip" href="../english-written/index.html">📝 英语笔试</a>
+          <a class="portal-chip" href="./index.html" aria-current="page">📘 C笔试</a>
+          <a class="portal-chip" href="../c-exam/index.html">💻 C上机</a>
+          <a class="portal-chip" href="../psychology/index.html">🧠 心理健康</a>
+          <a class="portal-chip" href="../culture/index.html">📖 思想素养</a>
+          <a class="portal-chip" href="../military/index.html">🧭 军事速查</a>
+        </nav>
+        <span class="portal-tag">期末七科备考云端站 · 纯静态</span>
+      </div>
+    </div>
+
+    <div class="header-inner">
+      <button type="button" class="brand" id="btnGoHome" aria-label="返回组卷首页">
+        <span class="brand-badge">C·笔</span>
+        <span class="brand-text">
+          <strong>C 语言笔试动态考场</strong>
+          <span id="headerSub">临时出新卷 + 自由练习模式 · 全代码 GCC 核验</span>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm btn-ghost" id="btnTopPractice">📘 自由练习</button>
+        <span id="examModeBadge" class="mode-pill hidden"></span>
+        <div id="timerBox" class="timer-pill hidden" role="timer" aria-live="off">
+          <span class="timer-dot" aria-hidden="true"></span>
+          <span id="timerText">90:00</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-ghost hidden" id="btnToggleSheet" aria-controls="sheetAside" aria-expanded="false">答题卡</button>
+        <button type="button" class="btn btn-sm btn-primary hidden" id="btnSubmitTop">交卷评分</button>
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="切换浅色或深色主题" title="切换浅色/深色主题">
+          <span class="theme-icon-light" aria-hidden="true">🌙</span>
+          <span class="theme-icon-dark" aria-hidden="true">☀️</span>
+          <span class="sr-only">切换主题</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <!-- ============ 视图 1：动态组卷与自由练习双核首页 ============ -->
+    <section id="viewStart" class="view">
+      <div class="hero">
+        <span class="hero-kicker">每次点击现场出新卷 · 含参数化实时造题 · 零外链秒开</span>
+        <h1>临时出一套全新 C 语言笔试试卷</h1>
+        <p id="bankSummaryText">正在读取已通过 GCC 核验的母题库…</p>
+      </div>
+
+      <div class="hub-grid">
+        <!-- 左卡：🎲 临时生成新试卷 -->
+        <article class="hub-card primary-card">
+          <div class="hub-card-head">
+            <span class="hub-icon" aria-hidden="true">🎲</span>
+            <div>
+              <h2>临时生成新试卷</h2>
+              <p class="muted small">按真实考纲现场抽题 + 洗牌选项 + 现造随机参数题</p>
+            </div>
+          </div>
+
+          <div class="config-grid">
+            <label class="cfg-field">
+              <span>试卷蓝图</span>
+              <select id="cfgBlueprint">
+                <option value="standard">标准考纲卷（90 分钟 / 100 分：10单+5填+5判+8阅+1程序填空）</option>
+                <option value="quick">快速热身卷（30 分钟 / 50 分：5单+3填+3判+4阅）</option>
+              </select>
+            </label>
+            <label class="cfg-field">
+              <span>抽题策略</span>
+              <select id="cfgStrategy">
+                <option value="smart">智能防重（优先未做 / 错题）</option>
+                <option value="random">完全随机打乱</option>
+                <option value="wrong">高频错题强化优先</option>
+              </select>
+            </label>
+            <label class="cfg-field">
+              <span>难度倾向</span>
+              <select id="cfgDifficulty">
+                <option value="balanced">标准均衡</option>
+                <option value="easy">基础夯实</option>
+                <option value="hard">进阶拔高</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="cfg-toggles">
+            <label class="check-pill">
+              <input type="checkbox" id="cfgParametric" checked />
+              <span>混入现场随机参数题（枚举 / 逗号 / 短路 / switch / 指针）</span>
+            </label>
+            <label class="check-pill">
+              <input type="checkbox" id="cfgShuffleOpts" checked />
+              <span>A/B/C/D 选项随机洗牌</span>
+            </label>
+          </div>
+
+          <div class="topic-picker">
+            <div class="topic-picker-head">
+              <span class="small"><strong>考察知识点范围</strong>（默认全选 8 大模块）：</span>
+              <div class="topic-quick-btns">
+                <button type="button" class="link-btn" id="btnTopicsAll">全选</button>
+                <button type="button" class="link-btn" id="btnTopicsCore">仅指针/结构体/文件</button>
+              </div>
+            </div>
+            <div id="cfgTopicBoxes" class="topic-boxes"></div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-lg btn-block" id="btnGeneratePaper">🎲 临时出一套新试卷</button>
+        </article>
+
+        <!-- 右卡：📘 自由练习模式 -->
+        <article class="hub-card">
+          <div class="hub-card-head">
+            <span class="hub-icon practice-icon" aria-hidden="true">📘</span>
+            <div>
+              <h2>自由练习模式</h2>
+              <p class="muted small">不限时 · 按题型/知识点/错题随心刷 · 随做随核对</p>
+            </div>
+          </div>
+
+          <div id="practiceStatsGrid" class="stats-mini-grid"></div>
+
+          <div class="practice-actions">
+            <button type="button" class="btn btn-primary btn-block" id="btnEnterPractice">进入自由练习大厅 →</button>
+            <button type="button" class="btn btn-ghost btn-block" id="btnQuickFive">🎲 随机抽 5 题快练</button>
+            <button type="button" class="btn btn-ghost btn-block" id="btnPracticeWrong">❌ 专刷错题本</button>
+            <button type="button" class="btn btn-ghost btn-block" id="btnGenDynamicDrill">✨ 现造 3 道动态追踪题</button>
+          </div>
+
+          <p class="muted small" style="margin:auto 0 0;line-height:1.55">
+            练习时每题都带“核对解析”“标记已掌握”和“标疑”，做错的题会自动收进错题本，跨临时试卷互通！
+          </p>
+        </article>
+      </div>
+
+      <!-- 历史临时生成试卷列表 -->
+      <section class="history-section">
+        <div class="section-bar">
+          <h3>已生成的临时试卷记录</h3>
+          <span id="historyCount" class="muted small">0 套</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </section>
+
+    <!-- ============ 视图 2：临时试卷考场页 ============ -->
+    <section id="viewExam" class="view hidden">
+      <div id="resultBanner" class="result-banner hidden" role="status" aria-live="polite"></div>
+
+      <div class="exam-toolbar">
+        <div class="toolbar-left">
+          <h2 id="activePaperTitle"></h2>
+          <p id="activePaperSub" class="muted small"></p>
+        </div>
+        <div class="toolbar-controls">
+          <label class="filter-toggle">
+            <input type="checkbox" id="chkWrongOnly" />
+            <span>仅看错题</span>
+          </label>
+          <label class="filter-toggle">
+            <input type="checkbox" id="chkFlagOnly" />
+            <span>仅看标疑</span>
+          </label>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnNewFromExam">🎲 再出一套</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnExportTxt">导出成绩单</button>
+          <button type="button" class="btn btn-sm btn-ghost danger-text" id="btnResetPaper">重做本卷</button>
+        </div>
+      </div>
+
+      <div class="exam-layout">
+        <div id="questionsContainer" class="questions-col"></div>
+
+        <aside id="sheetAside" class="sheet-col" aria-label="答题卡导航">
+          <div class="sheet-card">
+            <div class="sheet-head">
+              <strong>答题卡</strong>
+              <span id="sheetProgressText" class="muted small">0 / 0</span>
+              <button type="button" class="sheet-close-btn" id="btnCloseSheet" aria-label="关闭答题卡">✕</button>
+            </div>
+            <progress id="sheetProgressBar" class="sheet-progress" max="100" value="0">0%</progress>
+            <div id="sheetGridWrap" class="sheet-groups"></div>
+            <div class="sheet-legend">
+              <span><i class="dot dot-answered"></i>已答</span>
+              <span><i class="dot dot-flag"></i>标疑</span>
+              <span><i class="dot dot-right"></i>正确</span>
+              <span><i class="dot dot-wrong"></i>有误</span>
+            </div>
+            <div class="sheet-footer">
+              <button type="button" class="btn btn-primary btn-block" id="btnSubmitSheet">交卷并评分</button>
+              <button type="button" class="btn btn-ghost btn-block hidden" id="btnRetakeSheet">清空并重做</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 视图 3：自由练习大厅 ============ -->
+    <section id="viewPractice" class="view hidden">
+      <div class="exam-toolbar">
+        <div class="toolbar-left">
+          <h2 id="pracHeading">📘 自由练习大厅</h2>
+          <p id="pracSub" class="muted small">不限时、随做随核对、错题与掌握度跨模式同步保存</p>
+        </div>
+        <div class="toolbar-controls">
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPracShuffle">🔀 随机打乱</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPracQuick5">🎲 抽 5 题快练</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnPracDyn3">✨ 现造 3 道追踪题</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btnPracShowAll">显示全部筛选</button>
+        </div>
+      </div>
+
+      <!-- 多维筛选栏 -->
+      <div class="filter-bar">
+        <label class="cfg-field inline">
+          <span>题型</span>
+          <select id="pracType">
+            <option value="all">全部客观/读填题</option>
+            <option value="single">单项选择题</option>
+            <option value="blank">填空题</option>
+            <option value="judge">判断题</option>
+            <option value="reading">程序阅读题</option>
+            <option value="codeFill">程序填空大题（10空）</option>
+            <option value="fileExtra">文件操作改错/简答/编程</option>
+          </select>
+        </label>
+        <label class="cfg-field inline">
+          <span>知识点</span>
+          <select id="pracTopic"></select>
+        </label>
+        <label class="cfg-field inline">
+          <span>状态</span>
+          <select id="pracStatus">
+            <option value="all">全部题目</option>
+            <option value="todo">尚未做过</option>
+            <option value="wrong">错题本</option>
+            <option value="flag">已标疑</option>
+            <option value="mastered">已掌握</option>
+          </select>
+        </label>
+        <span id="pracCountBadge" class="mode-pill">0 题</span>
+      </div>
+
+      <div id="practiceContainer" class="questions-col"></div>
+    </section>
+  </main>
+
+  <!-- 原生模态确认对话框：交卷 -->
+  <dialog id="dlgSubmit" class="modal-dialog" closedby="any" aria-labelledby="dlgSubmitTitle">
+    <h1 id="dlgSubmitTitle" class="modal-title">确认交卷评分？</h1>
+    <p id="dlgSubmitMsg" class="modal-body"></p>
+    <form method="dialog" class="modal-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>继续作答</button>
+      <button value="confirm" class="btn btn-primary">确认交卷</button>
+    </form>
+  </dialog>
+
+  <!-- 原生模态确认对话框：重做 -->
+  <dialog id="dlgReset" class="modal-dialog" closedby="any" aria-labelledby="dlgResetTitle">
+    <h1 id="dlgResetTitle" class="modal-title">清空本卷作答并重做？</h1>
+    <p class="modal-body">将清空这套临时试卷当前的作答与本次得分（不影响错题本和其它试卷）。</p>
+    <form method="dialog" class="modal-actions">
+      <button value="cancel" class="btn btn-ghost" autofocus>取消</button>
+      <button value="reset" class="btn btn-danger">确认重做</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

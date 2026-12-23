@@ -3,12 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var _t = localStorage.getItem("portal_theme");
+      var _m = document.querySelector('meta[name="color-scheme"]');
+      if (_m) _m.content = (_t === "dark" || _t === "light") ? _t : "light dark";
+      if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t);
+    } catch (e) {}
+  </script>
   <meta name="theme-color" content="#1e3a5f" />
-  <title>期末备考双科冲刺台 · 英语口语 &amp; C 语言模拟考试</title>
+  <title>期末备考七科冲刺台 · 英语 · C 语言 · 心理 · 思政素养 · 军事速查</title>
   <link rel="icon" type="image/x-icon" href="./favicon.ico" />
   <!-- 零外链 CDN，纯原生轻量响应式样式，支持浅色/深色自动与手动切换 -->
   <style>
     :root {
+      color-scheme: light dark;
       --bg: #f4f6fa;
       --bg-grad-a: #e8effc;
       --bg-grad-b: #f7f1e3;
@@ -21,9 +31,24 @@
       --english-accent: #d97706;
       --english-soft: #fef3c7;
       --english-line: #fcd34d;
+      --ew-accent: #047857;
+      --ew-soft: #ecfdf5;
+      --ew-line: #6ee7b7;
+      --cw-accent: #5b46e8;
+      --cw-soft: #eef2ff;
+      --cw-line: #c7d2fe;
       --c-accent: #2563eb;
       --c-soft: #eff6ff;
       --c-line: #93c5fd;
+      --psy-accent: #0d9488;
+      --psy-soft: #f0fdfa;
+      --psy-line: #5eead4;
+      --culture-accent: #be123c;
+      --culture-soft: #ffe4e6;
+      --culture-line: #fda4af;
+      --mil-accent: #0369a1;
+      --mil-soft: #e0f2fe;
+      --mil-line: #7dd3fc;
       --ok-bg: #dcfce7;
       --ok-ink: #166534;
       --shadow: 0 10px 30px rgba(22, 38, 63, 0.08);
@@ -31,6 +56,9 @@
       --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
         "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
     }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
 
     html[data-theme="dark"] {
       --bg: #0f1621;
@@ -45,9 +73,24 @@
       --english-accent: #fbbf24;
       --english-soft: rgba(251, 191, 36, 0.14);
       --english-line: rgba(251, 191, 36, 0.45);
+      --ew-accent: #34d399;
+      --ew-soft: rgba(52, 211, 153, 0.14);
+      --ew-line: rgba(52, 211, 153, 0.42);
+      --cw-accent: #818cf8;
+      --cw-soft: rgba(129, 140, 248, 0.15);
+      --cw-line: rgba(129, 140, 248, 0.42);
       --c-accent: #60a5fa;
       --c-soft: rgba(96, 165, 250, 0.14);
       --c-line: rgba(96, 165, 250, 0.45);
+      --psy-accent: #2dd4bf;
+      --psy-soft: rgba(45, 212, 191, 0.14);
+      --psy-line: rgba(45, 212, 191, 0.44);
+      --culture-accent: #fb7185;
+      --culture-soft: rgba(251, 113, 133, 0.16);
+      --culture-line: rgba(251, 113, 133, 0.45);
+      --mil-accent: #38bdf8;
+      --mil-soft: rgba(56, 189, 248, 0.16);
+      --mil-line: rgba(56, 189, 248, 0.45);
       --ok-bg: rgba(52, 211, 153, 0.16);
       --ok-ink: #34d399;
       --shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
@@ -190,7 +233,14 @@
       outline-offset: 3px;
     }
     .subject-card.english:hover { border-color: var(--english-line); }
+    .subject-card.eng-written:hover { border-color: var(--ew-line); }
+    .subject-card.c-written:hover { border-color: var(--cw-line); }
     .subject-card.cexam:hover { border-color: var(--c-line); }
+    .subject-card.psychology:hover { border-color: var(--psy-line); }
+    .subject-card.culture:hover { border-color: var(--culture-line); }
+    /* 第 7 张军事理论纯速查卡桌面端占通栏，与前 6 张 3×2 卡片形成对称布局 */
+    .subject-card.military { grid-column: 1 / -1; }
+    .subject-card.military:hover { border-color: var(--mil-line); }
 
     .card-top {
       display: flex;
@@ -208,7 +258,12 @@
       flex: 0 0 52px;
     }
     .english .card-icon { background: var(--english-soft); border: 1px solid var(--english-line); }
+    .eng-written .card-icon { background: var(--ew-soft); border: 1px solid var(--ew-line); }
+    .c-written .card-icon { background: var(--cw-soft); border: 1px solid var(--cw-line); }
     .cexam .card-icon { background: var(--c-soft); border: 1px solid var(--c-line); }
+    .psychology .card-icon { background: var(--psy-soft); border: 1px solid var(--psy-line); }
+    .culture .card-icon { background: var(--culture-soft); border: 1px solid var(--culture-line); }
+    .military .card-icon { background: var(--mil-soft); border: 1px solid var(--mil-line); }
 
     .status-pill {
       font-size: 12px;
@@ -274,7 +329,12 @@
       white-space: nowrap;
     }
     .english .enter-btn { color: var(--english-accent); }
+    .eng-written .enter-btn { color: var(--ew-accent); }
+    .c-written .enter-btn { color: var(--cw-accent); }
     .cexam .enter-btn { color: var(--c-accent); }
+    .psychology .enter-btn { color: var(--psy-accent); }
+    .culture .enter-btn { color: var(--culture-accent); }
+    .military .enter-btn { color: var(--mil-accent); }
 
     /* 底部说明条 */
     .info-bar {
@@ -305,6 +365,7 @@
 
     @media (max-width: 720px) {
       .cards { grid-template-columns: 1fr; }
+      .subject-card.military { grid-column: auto; }
       .info-bar { grid-template-columns: 1fr; gap: 10px; }
       .subject-card { padding: 20px; }
       .topbar { margin-bottom: 22px; }
@@ -317,7 +378,7 @@
       <div class="brand">
         <img class="brand-icon" src="./favicon.ico" alt="备考台图标" width="42" height="42" />
         <div class="brand-text">
-          <strong>期末双科备考总站</strong>
+          <strong>期末七科备考总站</strong>
           <span>纯静态极速托管 · 进度本地保存</span>
         </div>
       </div>
@@ -326,8 +387,8 @@
 
     <section class="hero">
       <span class="hero-tag">零外链 · 秒开 · 手机 / 电脑自适应</span>
-      <h1>一页直达双科期末冲刺</h1>
-      <p>把英语口语 30 秒速刷和 C 语言全库模拟考试装进同一个网页，打开即练，进度自动保存在当前浏览器。</p>
+      <h1>一页直达七科期末冲刺</h1>
+      <p>集合英语口语、英语笔试、C 语言笔试、C 语言上机、大学生心理健康、思想文化素养刷题与军事理论答案速查，打开即用，记录自动保存在当前浏览器。</p>
     </section>
 
     <main class="cards" aria-label="科目入口">
@@ -353,14 +414,58 @@
         </div>
       </a>
 
-      <!-- 卡片 2：C 语言模拟考试 -->
+      <!-- 卡片 2：英语笔试全真模拟 -->
+      <a class="subject-card eng-written" href="./english-written/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">📝</div>
+          <span class="status-pill" id="ew-pill">动态出卷</span>
+        </div>
+        <div>
+          <h2>英语笔试动态模拟 &amp; 自由练</h2>
+          <p class="card-desc">🎲 临时动态出卷（按考纲现场拼 100 分）· 📘 自由练习 6 大专项；U1–U5 真实课文实时随机重挖 10 空。</p>
+        </div>
+        <div class="feature-tags">
+          <span>临时出新卷</span>
+          <span>U1–U5 动态重挖</span>
+          <span>TTS 听力</span>
+          <span>6 大自由练</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="ew-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入考场 →</span>
+        </div>
+      </a>
+
+      <!-- 卡片 3：C 语言笔试模拟考场 -->
+      <a class="subject-card c-written" href="./c-written/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">📘</div>
+          <span class="status-pill" id="cw-pill">动态出卷</span>
+        </div>
+        <div>
+          <h2>C 语言笔试动态模拟 &amp; 自由练</h2>
+          <p class="card-desc">🎲 临时动态出卷（含 5 类现场随机参数造题）· 📘 自由练习大厅；32 道程序全部经本机 GCC 实跑校验。</p>
+        </div>
+        <div class="feature-tags">
+          <span>临时出新卷</span>
+          <span>动态参数造题</span>
+          <span>自由练习</span>
+          <span>错题本</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="cw-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入笔试 →</span>
+        </div>
+      </a>
+
+      <!-- 卡片 4：C 语言模拟考试（上机） -->
       <a class="subject-card cexam" href="./c-exam/">
         <div class="card-top">
           <div class="card-icon" aria-hidden="true">💻</div>
           <span class="status-pill" id="c-pill">367 题全库</span>
         </div>
         <div>
-          <h2>C 语言程序设计模拟考试</h2>
+          <h2>C 语言上机模拟考试</h2>
           <p class="card-desc">367 题全库 · 10 抽 8 满分 · 2 小时限时 / 自由练习 · 浏览器内真 C 编译判题。</p>
         </div>
         <div class="feature-tags">
@@ -371,7 +476,73 @@
         </div>
         <div class="card-stats">
           <span class="stat-note" id="c-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入上机 →</span>
+        </div>
+      </a>
+
+      <!-- 卡片 5：大学生心理健康模拟考场 -->
+      <a class="subject-card psychology" href="./psychology/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">🧠</div>
+          <span class="status-pill" id="psy-pill">180 题原创库</span>
+        </div>
+        <div>
+          <h2>大学生心理健康模拟考场</h2>
+          <p class="card-desc">依据教育部高校心理健康教学基本要求原创 10 大模块 180 题库（100 单 + 30 多 + 50 判），支持均衡随机 100 分卷、卷 A/B、错题本、模块诊断与本地自定义题库导入。</p>
+        </div>
+        <div class="feature-tags">
+          <span>180 题原创库</span>
+          <span>随机 100 分卷</span>
+          <span>10 大模块诊断</span>
+          <span>错题本/可导入</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="psy-stat">读取本地进度中…</span>
           <span class="enter-btn">进入考场 →</span>
+        </div>
+      </a>
+
+      <!-- 卡片 6：大学生思想文化素养冲刺台 -->
+      <a class="subject-card culture" href="./culture/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">📖</div>
+          <span class="status-pill" id="culture-pill">567 道题</span>
+        </div>
+        <div>
+          <h2>大学生思想文化素养冲刺台</h2>
+          <p class="card-desc">405 单选 · 135 填空 · 27 简答 · 80 分模考，支持全文检索预览、得分点高亮、快捷自评与错题本。</p>
+        </div>
+        <div class="feature-tags">
+          <span>405 单选</span>
+          <span>135 填空</span>
+          <span>27 简答</span>
+          <span>80 分模考</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="culture-stat">读取本地进度中…</span>
+          <span class="enter-btn">进入刷题 →</span>
+        </div>
+      </a>
+
+      <!-- 卡片 7：军事理论答案速查系统（仅速查，无模拟考） -->
+      <a class="subject-card military" href="./military/">
+        <div class="card-top">
+          <div class="card-icon" aria-hidden="true">🧭</div>
+          <span class="status-pill" id="mil-pill">234 题速查</span>
+        </div>
+        <div>
+          <h2>军事理论答案速查系统</h2>
+          <p class="card-desc">专注查题检索（无模拟考），支持题干 / 选项 / 解析 / 题号秒搜、PDF 原文页码直达、卡片内联校对与一键复制。</p>
+        </div>
+        <div class="feature-tags">
+          <span>234 题秒搜</span>
+          <span>PDF 页码</span>
+          <span>内联校对</span>
+          <span>一键复制</span>
+        </div>
+        <div class="card-stats">
+          <span class="stat-note" id="mil-stat">读取本地记录中…</span>
+          <span class="enter-btn">去查答案 →</span>
         </div>
       </a>
     </main>
@@ -379,20 +550,20 @@
     <section class="info-bar" aria-label="站点说明">
       <div class="info-item">
         <strong>本地隐私保存</strong>
-        两科答题记录、草稿与题库筛选仅保存在当前浏览器的 localStorage，不上传服务器。
+        七科答题记录、草稿、收藏与校对仅保存在当前浏览器的 localStorage，不上传服务器。
       </div>
       <div class="info-item">
         <strong>随时无缝切换</strong>
-        英语口语与 C 语言顶部均配有快捷切换按钮，复习间歇可一秒直达另一科。
+        七个模块顶部均配有跨科快捷切换按钮，复习间歇可一秒直达另一科。
       </div>
       <div class="info-item">
-        <strong>按需懒加载</strong>
-        367 道 C 语言题面与测试点均在打开/提交时按需加载，首屏轻快不卡顿。
+        <strong>零外链极速打开</strong>
+        纯原生 HTML/CSS/JS 构建，离线双击本地打开与 GitHub Pages 部署均可秒开。
       </div>
     </section>
 
     <footer class="footer">
-      期末备考双科总站 · 纯静态构建
+      期末备考七科总站 · 纯静态构建
     </footer>
   </div>
 
@@ -405,30 +576,39 @@
       const themeBtn = document.getElementById("portalThemeBtn");
 
       function applyTheme(theme) {
-        const dark = theme === "dark";
-        if (dark) document.documentElement.setAttribute("data-theme", "dark");
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        const isSysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const dark = theme ? theme === "dark" : isSysDark;
+        if (meta) meta.content = (theme === "dark" || theme === "light") ? theme : "light dark";
+        if (theme === "dark" || theme === "light") document.documentElement.setAttribute("data-theme", theme);
         else document.documentElement.removeAttribute("data-theme");
         themeBtn.textContent = dark ? "☀️" : "🌙";
         themeBtn.setAttribute("title", dark ? "切换为浅色模式" : "切换为深色模式");
       }
 
       // 优先读取手动选择，否则跟随系统深浅色偏好
-      let initialTheme = "light";
+      let initialTheme = null;
       try {
         const saved = localStorage.getItem(THEME_KEY);
-        if (saved === "dark" || saved === "light") {
-          initialTheme = saved;
-        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-          initialTheme = "dark";
-        }
+        if (saved === "dark" || saved === "light") initialTheme = saved;
       } catch (e) {}
       applyTheme(initialTheme);
 
       themeBtn.addEventListener("click", function () {
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-        const next = isDark ? "light" : "dark";
-        applyTheme(next);
-        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        let cur = null;
+        try { cur = localStorage.getItem(THEME_KEY); } catch (e) {}
+        const isSysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = (cur ? cur === "dark" : isSysDark) ? "light" : "dark";
+        const sysPref = isSysDark ? "dark" : "light";
+        try {
+          // 目标方案与系统一致时移除存储键，恢复跟随系统
+          if (next === sysPref) localStorage.removeItem(THEME_KEY);
+          else localStorage.setItem(THEME_KEY, next);
+        } catch (e) {}
+        applyTheme(next === sysPref ? null : next);
+      });
+      window.addEventListener("storage", function (e) {
+        if (e.key === THEME_KEY) applyTheme(e.newValue);
       });
 
       // ---------------------- 安全读取英语口语本地进度 ----------------------
@@ -509,8 +689,169 @@
         }
       }
 
-      loadEnglishStats();
-      loadCExamStats(367);
+      // ---------------------- 安全读取英语笔试本地进度（优先 v2 动态版） ----------------------
+      function loadEnglishWrittenStats() {
+        const pill = document.getElementById("ew-pill");
+        const note = document.getElementById("ew-stat");
+        try {
+          const rawV2 = localStorage.getItem("english_written_v2");
+          if (rawV2) {
+            const d = JSON.parse(rawV2);
+            const hist = Array.isArray(d.examHistory) ? d.examHistory : [];
+            const scores = hist.filter((x) => x.phase === "finished" && typeof x.lastScore === "number").map((x) => x.lastScore);
+            const practiced = Number(d.practicedCount || 0);
+            if (scores.length) {
+              pill.textContent = "最高 " + Math.max.apply(null, scores) + " 分";
+              pill.classList.add("has-progress");
+            } else if (hist.length || practiced) {
+              pill.textContent = "已出 " + hist.length + " 卷";
+              pill.classList.add("has-progress");
+            }
+            note.textContent = "已出 " + hist.length + " 套卷 · 自由练已核对 " + practiced + " 题";
+            return;
+          }
+          note.textContent = "点击临时出新卷，或直达 6 大专项自由练";
+        } catch (e) {
+          note.textContent = "点击进入英语笔试动态考场";
+        }
+      }
+
+      // ---------------------- 安全读取 C 语言笔试本地进度（优先 v2 动态版） ----------------------
+      function loadCWrittenStats() {
+        const pill = document.getElementById("cw-pill");
+        const note = document.getElementById("cw-stat");
+        try {
+          const rawV2 = localStorage.getItem("c_written_v2");
+          if (rawV2) {
+            const d = JSON.parse(rawV2);
+            const hist = Array.isArray(d.examHistory) ? d.examHistory : [];
+            const scores = hist.filter((x) => x.phase === "finished" && typeof x.lastScore === "number").map((x) => x.lastScore);
+            const mastered = d.masteredIds ? Object.keys(d.masteredIds).length : 0;
+            const wrong = d.wrongIds ? Object.keys(d.wrongIds).length : 0;
+            if (scores.length) {
+              pill.textContent = "最高 " + Math.max.apply(null, scores) + " 分";
+              pill.classList.add("has-progress");
+            } else if (hist.length || mastered) {
+              pill.textContent = "已出 " + hist.length + " 卷";
+              pill.classList.add("has-progress");
+            }
+            note.textContent = "已出 " + hist.length + " 套 · 已掌握 " + mastered + " · 错题 " + wrong;
+            return;
+          }
+          note.textContent = "点击临时出新卷，或自由练/错题强化";
+        } catch (e) {
+          note.textContent = "点击进入 C 语言笔试动态考场";
+        }
+      }
+
+      // ---------------------- 安全读取大学生心理健康本地进度 ----------------------
+      function loadPsychologyStats() {
+        const pill = document.getElementById("psy-pill");
+        const note = document.getElementById("psy-stat");
+        try {
+          const raw = localStorage.getItem("psychology_exam_v1");
+          if (!raw) {
+            note.textContent = "随机 100 分卷 · 卷 A/B · 全库分模块专项";
+            return;
+          }
+          const data = JSON.parse(raw);
+          const sessions = data.sessions || {};
+          const scores = ["random", "paperA", "paperB"]
+            .map((k) => sessions[k] && sessions[k].bestScore)
+            .filter((v) => typeof v === "number");
+          const wrongCount = Array.isArray(data.wrongIds) ? data.wrongIds.length : 0;
+          const customCount = Array.isArray(data.customQuestions) ? data.customQuestions.length : 0;
+          if (scores.length) {
+            const best = Math.max.apply(null, scores);
+            pill.textContent = "最高 " + best + " 分";
+            pill.classList.add("has-progress");
+            note.textContent = "已考 " + scores.length + " 套 · 错题 " + wrongCount + " 题" + (customCount ? " · 自定义 " + customCount + " 题" : "");
+          } else if (wrongCount || customCount) {
+            note.textContent = "错题 " + wrongCount + " 题 · 自定义导入 " + customCount + " 题";
+          } else {
+            note.textContent = "随机 100 分卷 · 卷 A/B · 全库分模块专项";
+          }
+        } catch (e) {
+          note.textContent = "点击进入大学生心理健康模拟考场";
+        }
+      }
+
+      // ---------------------- 安全读取大学生思想文化素养本地进度 ----------------------
+      function loadCultureStats() {
+        const pill = document.getElementById("culture-pill");
+        const note = document.getElementById("culture-stat");
+        try {
+          const raw = localStorage.getItem("culture_sprint_v1");
+          if (!raw) {
+            pill.textContent = "567 道题";
+            pill.classList.remove("has-progress");
+            note.textContent = "尚无记录，支持专项刷题与 80 分模考";
+            return;
+          }
+          const data = JSON.parse(raw);
+          const ansObj = data && data.answers && typeof data.answers === "object" ? data.answers : {};
+          const done = data && data.stats && typeof data.stats.done === "number" ? data.stats.done : Object.keys(ansObj).length;
+          const ok = data && data.stats && typeof data.stats.ok === "number" ? data.stats.ok : Object.values(ansObj).filter((v) => v && v.ok).length;
+          const wrong = data && data.stats && typeof data.stats.wrong === "number" ? data.stats.wrong : Object.values(ansObj).filter((v) => v && !v.ok).length;
+          pill.textContent = done > 0 ? "已练 " + done + "/567" : "567 道题";
+          pill.classList.toggle("has-progress", done > 0);
+          note.textContent = done > 0
+            ? "已掌握 " + ok + " 题 · 待巩固 " + wrong + " 道"
+            : "尚无记录，支持专项刷题与 80 分模考";
+        } catch (e) {
+          pill.textContent = "567 道题";
+          note.textContent = "点击进入大学生思想文化素养冲刺台";
+        }
+      }
+
+      // ---------------------- 安全读取军事理论速查收藏与校对记录 ----------------------
+      function loadMilitaryStats() {
+        const pill = document.getElementById("mil-pill");
+        const note = document.getElementById("mil-stat");
+        try {
+          let bmCount = 0;
+          const rawBm = localStorage.getItem("mil-search-bm-v1");
+          if (rawBm) {
+            const arr = JSON.parse(rawBm);
+            if (Array.isArray(arr)) bmCount = arr.length;
+          }
+          let revCount = 0;
+          const rawRev = localStorage.getItem("military_sprint_v1");
+          if (rawRev) {
+            const m = JSON.parse(rawRev);
+            if (m && m.overrides && typeof m.overrides === "object") {
+              revCount = Object.keys(m.overrides).length;
+            }
+          }
+          if (bmCount > 0 || revCount > 0) {
+            pill.textContent = "收藏 " + bmCount + " · 校对 " + revCount;
+            pill.classList.add("has-progress");
+            note.textContent = "共 234 题速查 · 含 75 道待核对题";
+          } else {
+            pill.textContent = "234 题速查";
+            pill.classList.remove("has-progress");
+            note.textContent = "含 75 道待核对题，支持本地收藏与校对";
+          }
+        } catch (e) {
+          pill.textContent = "234 题速查";
+          note.textContent = "含 75 道待核对题，支持本地收藏与校对";
+        }
+      }
+
+      window.__cTotalBank = 367;
+      function refreshAllStats() {
+        loadEnglishStats();
+        loadEnglishWrittenStats();
+        loadCWrittenStats();
+        loadPsychologyStats();
+        loadCultureStats();
+        loadMilitaryStats();
+        loadCExamStats(window.__cTotalBank);
+      }
+
+      refreshAllStats();
+      // 浏览器后退或 bfcache 恢复时即时刷新七科卡片状态
+      window.addEventListener("pageshow", refreshAllStats);
 
       // 轻量读取 bank_index.json 更新真实总题数（失败时保持 367 回退值）
       if (window.fetch) {
@@ -518,6 +859,7 @@
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
             if (data && data.stats && typeof data.stats.total === "number") {
+              window.__cTotalBank = data.stats.total;
               loadCExamStats(data.stats.total);
             }
           })

@@ -1,12 +1,27 @@
-# 期末备考双科冲刺台（英语口语 & C 语言模拟考试）
+# 期末备考七科冲刺台（英语口语 · 英语笔试 · C 笔试 · C 上机 · 心理 · 思想素养 · 军事速查）
 
-纯静态、移动优先、零外部 CDN 依赖的双科期末备考云端站，直接部署在 **GitHub Pages**，打开即用，进度自动保存在当前浏览器 `localStorage`。
+纯静态、移动优先、零外部 CDN 依赖的七科期末备考云端站，直接部署在 **GitHub Pages**，打开即用，进度自动保存在当前浏览器 `localStorage`。
 
-## 线上访问地址
+## 线上 / 本地访问入口
 
-- **总站导航门户**：`https://tomsonjay.github.io/english-oral-sprint/`
-- **英语口语期末 30s 冲刺台**：`https://tomsonjay.github.io/english-oral-sprint/english/`
-- **C 语言程序设计模拟考试 / 自由练习**：`https://tomsonjay.github.io/english-oral-sprint/c-exam/`
+- **总站导航门户**：`./index.html`（`https://tomsonjay.github.io/english-oral-sprint/`）
+- **英语口语期末 30s 冲刺台**：`./english/`
+- **英语笔试动态模拟 & 自由练**：`./english-written/`
+- **C 语言程序设计笔试动态模拟 & 自由练**：`./c-written/`
+- **C 语言上机模拟考试 / 自由练习**：`./c-exam/`
+- **大学生心理健康模拟考场**：`./psychology/`（10 大模块 180 题原创库）
+- **大学生思想文化素养冲刺台**：`./culture/`（405 单选 + 135 填空 + 27 简答 + 80 分模考）
+- **军事理论答案速查系统**：`./military/`（234 题秒搜 + PDF 原文页码 + 内联校对，不含模拟考）
+
+## 新增模块
+
+### 3. 英语笔试动态模拟 & 自由练习（`english-written/`）
+- 模块化母题池：听力 12 段（30 题，内置 TTS 美/英音、三档语速）+ 教材 Book 2 **U1–U5 Reading 1 动态选词池**（每单元 13 个非重叠候选词区间，支持实时重挖 10 空 + 洗牌 A–O）+ 仔细阅读 9 篇 + 信息匹配 4 篇 + 作文 5 题（覆盖 U1–U5）。
+- 支持 **🎲 临时生成新试卷**（按考纲拼满 100 分 / 120 分钟，带历史记录）与 **📘 自由练习 6 大专项大厅**（听力 / 选词填空“换一组挖空” / 阅读 / 匹配“打乱题序” / 作文体检工坊 / 错题回顾本），本地键 `english_written_v2`。
+
+### 4. C 语言程序设计笔试动态模拟 & 自由练习（`c-written/`）
+- 精干母题库（单选 56 + 填空 26 + 判断 32 + 程序阅读 26 + 程序填空 6 套 10 空 + 文件操作改错/简答/编程），全部 32 道 C 程序均已通过本机 `gcc -Wall -Wextra -std=c99` 编译与实跑输出校验。
+- 支持 **🎲 临时生成新试卷**（标准 90m/100 分或快速热身 30m/50 分，可按策略/难度/8 大知识点范围组卷，内置 **5 类现场随机参数造题器** + A/B/C/D 洗牌）与 **📘 自由练习大厅**（多维筛选、随机打乱、抽 5 题快练、现造 3 道追踪题、跨模式错题本与掌握度），本地键 `c_written_v2`。
 
 ## 站点模块
 
@@ -26,35 +41,34 @@
   - 首次加载后自动写入浏览器 Cache API，之后刷新或 `TLE` 死循环强杀重建 Worker 均秒级恢复。
   - 针对 `#40`、`#72` 的 `.125` 浮点银行家舍入中点差异已启用 `float_eps` 容差比对。
 
+### 5. 大学生心理健康模拟考场（`psychology/`）
+- 依据教育部高校心理健康教学基本要求原创 10 大模块 180 题库（100 单 + 30 多 + 50 判），支持均衡随机 100 分卷、卷 A/B、错题本、模块诊断与本地自定义题库导入。
+
+### 6. 大学生思想文化素养冲刺台（`culture/`）
+- 拆分自队友包（`culture/data.js` 无损提取 567 题：405 单选 + 135 填空 + 27 简答），修复顶栏导航覆盖 Bug、接入 `portal_theme` 同步与 IME 回车安全。
+- 支持填空全/半角括号兼容匹配、简答得分点高亮与快捷分值芯片（0/4/6/8/10）、全文检索题干预览列表、80 分模考与本地 JSON 导入导出（`culture_sprint_v1`）。
+
+### 7. 军事理论答案速查系统（`military/`，不含模拟考）
+- 仅保留答案速查功能（彻底移除模拟考/练习页面），包含 234 题 + 6 篇阅读材料 + 原文 `military-reference.pdf`。
+- 支持题干/选项/解析说明/阅读材料/题号秒搜、展开/收起全部选项、卡片内联「校对答案」（写回 `military_sprint_v1.overrides`）、动态统计待核对与已校对数、收藏与 JSON 备份导入导出（`mil-search-bm-v1`）。
+
 ## 目录结构
 
 ```text
 .
 ├── .nojekyll            # 禁用 GitHub Pages Jekyll 处理
 ├── favicon.ico          # 统一站点图标
-├── index.html           # 双科总站导航门户
-├── english/             # 英语口语冲刺台（原站点独立子目录）
-│   ├── index.html
-│   ├── app.js
-│   ├── data.js
-│   ├── styles.css
-│   └── favicon.ico
-└── c-exam/              # C 语言模拟考试 / 练习（纯静态 + WASM 判题）
-    ├── index.html
-    ├── app.js
-    ├── style.css
-    ├── judge-client.js
-    ├── wasm-judge-client.js
-    ├── judge-worker.js
-    ├── wasi-shim.js
-    ├── compare.js
-    ├── vendor/codemirror/
-    ├── assets/istep/
-    ├── data/            # bank_index.json + problems/1..367.json + tests/1..367.json
-    └── wasm/            # 自托管 @yowasp/clang 压缩分片（<= 11 MB/文件）
+├── index.html           # 七科总站导航门户
+├── english/             # 英语口语冲刺台
+├── english-written/     # 英语笔试动态模拟 & 自由练
+├── c-written/           # C 语言笔试动态模拟 & 自由练
+├── c-exam/              # C 语言上机模拟考试 / 练习（纯静态 + WASM 判题）
+├── psychology/          # 大学生心理健康模拟考场
+├── culture/             # 大学生思想文化素养冲刺台（567 题 + 80 分模考）
+└── military/            # 军事理论答案速查系统（234 题 + PDF，无模拟考）
 ```
 
 ## 说明
 
 - 原根目录下的 `app.js`、`data.js`、`styles.css` 已完整迁至 `english/`，本地原 `oral_sprint_v1` 进度仍按同源 `localStorage` 保留。
-- 顶部均提供 `← 总站` / `🎙️ 英语口语` / `💻 C语言` 快捷切换按钮。
+- 所有七个模块顶部均提供统一的跨科快捷切换导航（带 `aria-current="page"` 当前页高亮）。
