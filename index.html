@@ -421,11 +421,11 @@
       <a class="subject-card psychology" href="./psychology/">
         <div class="card-top">
           <div class="card-icon" aria-hidden="true">🧠</div>
-          <span class="status-pill" id="psy-pill">200 题</span>
+          <span class="status-pill" id="psy-pill">双题库 1801 题</span>
         </div>
         <div>
           <h2>心理健康</h2>
-          <p class="card-desc">10 章 200 题 · 10 套原卷</p>
+          <p class="card-desc">测验 200 题 · 课程全库 1601 题（分开刷）</p>
         </div>
         <div class="card-stats">
           <span class="stat-note" id="psy-stat">读取中…</span>
@@ -664,39 +664,63 @@
         }
       }
 
-      // ---------------------- 安全读取大学生心理健康本地进度 ----------------------
+      // ---------------------- 安全读取大学生心理健康双题库本地进度 ----------------------
       function loadPsychologyStats() {
         const pill = document.getElementById("psy-pill");
         const note = document.getElementById("psy-stat");
         try {
-          const raw = localStorage.getItem("psychology_exam_v2");
-          if (!raw) {
-            note.textContent = "随机 100 分卷 · 卷 A/B · 10 章原卷直达";
+          // 分别读取题库一（章节测验 200 题）与题库二（课程全库 1601 题）的独立存档
+          const rawQuiz = localStorage.getItem("psychology_exam_v2");
+          const rawCourse = localStorage.getItem("psychology_course_v1");
+          const dQuiz = rawQuiz ? JSON.parse(rawQuiz) : null;
+          const dCourse = rawCourse ? JSON.parse(rawCourse) : null;
+
+          // 提取单个题库的综合卷最高分、完成章数、已核对题数与错题数
+          function summarizeBank(d) {
+            if (!d) return { best: null, chDone: 0, revBank: 0, wrong: 0, custom: 0 };
+            const sessions = d.sessions || {};
+            const scores = ["random", "paperA", "paperB"]
+              .map((k) => sessions[k] && sessions[k].bestScore)
+              .filter((v) => typeof v === "number");
+            const chDone = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+              .filter((n) => sessions["ch" + n] && typeof sessions["ch" + n].bestScore === "number").length;
+            const revSet = new Set(
+              sessions.bank && sessions.bank.revealed ? Object.keys(sessions.bank.revealed) : []
+            );
+            for (let n = 1; n <= 10; n++) {
+              const chSess = sessions["ch" + n];
+              if (chSess && chSess.revealed) {
+                Object.keys(chSess.revealed).forEach((qid) => revSet.add(qid));
+              }
+            }
+            const revBank = revSet.size;
+            const wrong = Array.isArray(d.wrongIds) ? d.wrongIds.length : 0;
+            const custom = Array.isArray(d.customQuestions) ? d.customQuestions.length : 0;
+            return { best: scores.length ? Math.max.apply(null, scores) : null, chDone, revBank, wrong, custom };
+          }
+
+          const s1 = summarizeBank(dQuiz);
+          const s2 = summarizeBank(dCourse);
+          const bestAll = [s1.best, s2.best].filter((v) => typeof v === "number");
+          const hasAny = bestAll.length > 0 || s1.chDone > 0 || s2.chDone > 0 || s1.revBank > 0 || s2.revBank > 0 || s1.wrong > 0 || s2.wrong > 0;
+
+          if (!hasAny) {
+            pill.textContent = "双题库 1801 题";
+            pill.classList.remove("has-progress");
+            note.textContent = "两套独立题库 · 模考/分章/错题本";
             return;
           }
-          const data = JSON.parse(raw);
-          const sessions = data.sessions || {};
-          const scores = ["random", "paperA", "paperB"]
-            .map((k) => sessions[k] && sessions[k].bestScore)
-            .filter((v) => typeof v === "number");
-          const chDone = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-            .filter((n) => sessions["ch" + n] && typeof sessions["ch" + n].bestScore === "number").length;
-          const wrongCount = Array.isArray(data.wrongIds) ? data.wrongIds.length : 0;
-          const customCount = Array.isArray(data.customQuestions) ? data.customQuestions.length : 0;
-          if (scores.length) {
-            const best = Math.max.apply(null, scores);
-            pill.textContent = "最高 " + best + " 分";
+
+          if (bestAll.length) {
+            pill.textContent = "最高 " + Math.max.apply(null, bestAll) + " 分";
             pill.classList.add("has-progress");
-            note.textContent = "综合 " + scores.length + " 套 · 原卷 " + chDone + "/10 章 · 错题 " + wrongCount + " 题" + (customCount ? " · 自定义 " + customCount : "");
-          } else if (chDone || wrongCount || customCount) {
-            pill.textContent = "原卷 " + chDone + "/10 章";
-            if (chDone > 0) pill.classList.add("has-progress");
-            note.textContent = "已完原卷 " + chDone + "/10 章 · 错题 " + wrongCount + " 题" + (customCount ? " · 自定义 " + customCount : "");
           } else {
-            note.textContent = "随机 100 分卷 · 卷 A/B · 10 章原卷直达";
+            pill.textContent = "测验 " + s1.chDone + "/10 · 全库已刷 " + s2.revBank;
+            pill.classList.add("has-progress");
           }
+          note.textContent = "测验原卷 " + s1.chDone + "/10 · 全库已核对 " + s2.revBank + " · 错题 " + (s1.wrong + s2.wrong);
         } catch (e) {
-          note.textContent = "点击进入大学生心理健康模拟考场";
+          note.textContent = "点击进入大学生心理健康双题库考场";
         }
       }
 

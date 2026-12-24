@@ -42,7 +42,7 @@
         <span class="brand-badge">心·考</span>
         <span class="brand-text">
           <strong>大学生心理健康模拟考场</strong>
-          <span id="headerSub">10 章 · 200 题</span>
+          <span id="headerSub">双题库 · 200 + 1601 题</span>
         </span>
       </button>
 
@@ -71,51 +71,66 @@
       <!-- 精简标题区：只保留标题和一行简介 -->
       <div class="hero">
         <h1>大学生心理健康模拟考场</h1>
-        <p>10 章 · 200 题 · 进度自动保存在本机</p>
+        <p id="heroSub">章节测验 200 题 · 课程全库 1601 题 · 两套题库独立分开</p>
       </div>
 
-      <!-- 做题模式：紧凑胶囊切换，不放说明文字 -->
-      <div class="mode-selector" role="radiogroup" aria-label="选择做题模式">
-        <label class="mode-card" id="modeExamLabel">
-          <input type="radio" name="runMode" value="exam" checked />
-          <span class="mode-card-body"><strong>⏱️ 模拟考试</strong></span>
-        </label>
-        <label class="mode-card" id="modePracticeLabel">
-          <input type="radio" name="runMode" value="practice" />
-          <span class="mode-card-body"><strong>📘 刷题解析</strong></span>
-        </label>
+      <!-- 双题库无障碍切换栏（支持键盘左右/Home/End 切换，进度彼此独立） -->
+      <div class="bank-tabs" id="bankTabList" role="tablist" focusgroup="tablist nomemory" aria-label="选择题库">
+        <button type="button" class="bank-tab" id="tabBankQuiz" role="tab" data-bank="quiz" aria-selected="true" focusgroupstart>
+          <span class="bank-tab-name">📘 章节测验库</span>
+          <span class="bank-tab-count">200 题</span>
+        </button>
+        <button type="button" class="bank-tab" id="tabBankCourse" role="tab" data-bank="course" aria-selected="false">
+          <span class="bank-tab-name">📚 课程全题库</span>
+          <span class="bank-tab-count">1601 题</span>
+        </button>
       </div>
 
-      <!-- 综合练习：4 张精简卡片，由 app.js 渲染 -->
-      <h2 class="block-title">综合练习</h2>
-      <div id="paperGrid" class="paper-grid" aria-label="综合练习"></div>
-
-      <!-- 章节原卷：10 张精简卡片 -->
-      <section class="chapter-section" aria-labelledby="chapterSectionTitle">
-        <div class="chapter-section-head">
-          <h2 id="chapterSectionTitle" class="block-title">章节原卷</h2>
-          <span>每章 20 题 · 30 分钟</span>
+      <!-- 当前选中题库的内容面板（切换时同步 aria-labelledby） -->
+      <div id="bankPanel" role="tabpanel" aria-labelledby="tabBankQuiz">
+        <!-- 做题模式：紧凑胶囊切换，不放说明文字 -->
+        <div class="mode-selector" role="radiogroup" aria-label="选择做题模式">
+          <label class="mode-card" id="modeExamLabel">
+            <input type="radio" name="runMode" value="exam" checked />
+            <span class="mode-card-body"><strong>⏱️ 模拟考试</strong></span>
+          </label>
+          <label class="mode-card" id="modePracticeLabel">
+            <input type="radio" name="runMode" value="practice" />
+            <span class="mode-card-body"><strong>📘 刷题解析</strong></span>
+          </label>
         </div>
-        <div id="chapterGrid" class="chapter-grid" aria-label="章节原卷入口"></div>
-      </section>
 
-      <!-- 工具按钮：一行三个胶囊按钮，数字角标 -->
-      <div class="tool-strip" aria-label="快捷工具">
-        <button type="button" class="tool-btn" id="btnWrongBook">❌ 错题本 <span id="wrongBookCount" class="count-badge hidden">0</span></button>
-        <button type="button" class="tool-btn" id="btnOpenGuide">📖 考点速记</button>
-        <button type="button" class="tool-btn" id="btnOpenImport">📥 导入题库 <span id="customCountBadge" class="count-badge hidden">0</span></button>
+        <!-- 综合练习：4 张精简卡片，由 app.js 渲染 -->
+        <h2 class="block-title">综合练习</h2>
+        <div id="paperGrid" class="paper-grid" aria-label="综合练习"></div>
+
+        <!-- 分章入口：题库一为 10 套 20 题原卷，题库二为 10 章完整题库 -->
+        <section class="chapter-section" aria-labelledby="chapterSectionTitle">
+          <div class="chapter-section-head">
+            <h2 id="chapterSectionTitle" class="block-title">章节原卷</h2>
+            <span id="chapterSectionHint">每章 20 题 · 30 分钟</span>
+          </div>
+          <div id="chapterGrid" class="chapter-grid" aria-label="章节入口"></div>
+        </section>
+
+        <!-- 工具按钮：一行三个胶囊按钮，数字角标 -->
+        <div class="tool-strip" aria-label="快捷工具">
+          <button type="button" class="tool-btn" id="btnWrongBook">❌ 错题本 <span id="wrongBookCount" class="count-badge hidden">0</span></button>
+          <button type="button" class="tool-btn" id="btnOpenGuide">📖 考点速记</button>
+          <button type="button" class="tool-btn" id="btnOpenImport">📥 导入题库 <span id="customCountBadge" class="count-badge hidden">0</span></button>
+        </div>
+
+        <!-- 评分规则默认折叠，需要时再展开 -->
+        <details class="help-details">
+          <summary>双题库说明与评分规则</summary>
+          <ul>
+            <li><strong>章节测验库（200 题）</strong>与<strong>课程全题库（1601 题）</strong>彻底分开：各自拥有独立的模拟卷、错题本、筛选与自定义题，进度互不干扰</li>
+            <li>综合模拟卷 70 题 / 100 分：单选 1.5 分、多选 2 分、判断 1 分</li>
+            <li>测验库章节原卷 20 题每题 5 分（限时 30 分钟）；课程全库分章刷题不限时并自动分页</li>
+            <li>多选必须全对才得分；所有记录只保存在本浏览器本地</li>
+          </ul>
+        </details>
       </div>
-
-      <!-- 评分规则默认折叠，需要时再展开 -->
-      <details class="help-details">
-        <summary>评分规则</summary>
-        <ul>
-          <li>综合卷 70 题 / 100 分：单选 1.5 分、多选 2 分、判断 1 分</li>
-          <li>章节原卷 20 题，每题 5 分</li>
-          <li>多选必须全对才得分</li>
-          <li>记录只保存在本浏览器</li>
-        </ul>
-      </details>
     </section>
 
     <!-- ============ 视图 2：做题与批改诊断页 ============ -->
@@ -126,13 +141,17 @@
       <!-- 试卷顶部工具栏 -->
       <div class="exam-toolbar">
         <div class="toolbar-left">
-          <h2 id="activePaperTitle"></h2>
+          <div class="toolbar-title-row">
+            <h2 id="activePaperTitle"></h2>
+            <!-- 明确标示当前所属题库，避免做题时混淆两个库 -->
+            <span id="activeBankBadge" class="bank-pill"></span>
+          </div>
           <p id="activePaperSub" class="muted"></p>
         </div>
         <div class="toolbar-controls">
-          <!-- 仅在“全库专项刷 / 错题本”模式显示筛选下拉 -->
+          <!-- 在刷题 / 分章题库 / 错题本模式显示筛选与关键词搜索 -->
           <div id="drillFilters" class="drill-filters hidden">
-            <label class="filter-select-wrap">
+            <label class="filter-select-wrap" id="wrapModuleFilter">
               <span class="sr-only">按模块筛选</span>
               <select id="selModule" class="filter-select" aria-label="按模块筛选">
                 <option value="all">全部模块</option>
@@ -147,6 +166,7 @@
                 <option value="judge">判断题</option>
               </select>
             </label>
+            <input type="search" id="inpSearch" class="filter-search" placeholder="搜索题干 / 选项 / 解析…" aria-label="搜索题目" />
           </div>
           <label class="filter-toggle">
             <input type="checkbox" id="chkWrongOnly" />
@@ -168,9 +188,13 @@
       <!-- 可折叠 10 大模块核心考点速记面板 -->
       <div id="checklistPanel" class="checklist-panel hidden"></div>
 
-      <!-- 主双栏布局：左侧试题区 + 右侧粘性答题卡 -->
+      <!-- 主双栏布局：左侧分页+试题区 + 右侧粘性答题卡 -->
       <div class="exam-layout">
-        <div id="questionsContainer" class="questions-col"></div>
+        <div class="questions-main">
+          <nav id="pagerTop" class="pager-bar hidden" aria-label="顶部题目分页"></nav>
+          <div id="questionsContainer" class="questions-col"></div>
+          <nav id="pagerBottom" class="pager-bar hidden" aria-label="底部题目分页"></nav>
+        </div>
 
         <aside id="sheetAside" class="sheet-col" aria-label="答题卡导航">
           <div class="sheet-card">
@@ -254,9 +278,10 @@
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- 先加载共享打印引擎与纯静态题库数据，再加载主逻辑脚本 -->
+  <!-- 依次加载共享打印引擎、章节测验库（200题）、课程全题库（1601题）与主逻辑脚本 -->
   <script src="../shared/exam-print.js"></script>
   <script src="./data.js"></script>
+  <script src="./data_full.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

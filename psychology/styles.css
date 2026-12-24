@@ -10,6 +10,11 @@
   --brand-soft: #f0fdfa;
   --brand-line: #99f6e4;
 
+  /* 题库二（课程全题库 1601 题）专用靛蓝强调色，便于一眼区分两个题库 */
+  --bank-course: #4f46e5;
+  --bank-course-soft: #eef2ff;
+  --bank-course-line: #c7d2fe;
+
   --bg: #f4f8f8;
   --bg-accent: #e5f5f3;
   --surface: #ffffff;
@@ -51,6 +56,9 @@
     --brand-hover: #5eead4;
     --brand-soft: rgba(45, 212, 191, 0.14);
     --brand-line: rgba(45, 212, 191, 0.42);
+    --bank-course: #818cf8;
+    --bank-course-soft: rgba(129, 140, 248, 0.15);
+    --bank-course-line: rgba(129, 140, 248, 0.45);
     --bg: #0c1415;
     --bg-accent: #132426;
     --surface: #131e20;
@@ -77,6 +85,9 @@ html[data-theme="dark"] {
   --brand-hover: #5eead4;
   --brand-soft: rgba(45, 212, 191, 0.14);
   --brand-line: rgba(45, 212, 191, 0.42);
+  --bank-course: #818cf8;
+  --bank-course-soft: rgba(129, 140, 248, 0.15);
+  --bank-course-line: rgba(129, 140, 248, 0.45);
   --bg: #0c1415;
   --bg-accent: #132426;
   --surface: #131e20;
@@ -337,6 +348,81 @@ html[data-theme="dark"] .btn-primary { color: #0c1415; }
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-muted);
+}
+
+/* 双题库切换标签栏：遵循 Modern Web Guidance，选中态同时用颜色+底线边框指示，切换时不改尺寸与字重 */
+.bank-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto 18px;
+  padding: 4px 6px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bank-tabs::-webkit-scrollbar { display: none; }
+.bank-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+  padding: 10px 18px 12px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.bank-tab:hover {
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+.bank-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.bank-tab-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* 选中态：颜色 + ::after 底部 3px 边框指示（兼容高对比/强制色模式且不引起尺寸跳动） */
+.bank-tab[aria-selected="true"] {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+.bank-tab[aria-selected="true"] .bank-tab-count {
+  background: var(--surface);
+  color: var(--brand);
+}
+.bank-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--brand);
+}
+/* 切换到课程全题库（题库二）时改用靛蓝强调色，视觉区分更直观 */
+.bank-tab[data-bank="course"][aria-selected="true"] {
+  color: var(--bank-course);
+  background: var(--bank-course-soft);
+}
+.bank-tab[data-bank="course"][aria-selected="true"] .bank-tab-count {
+  color: var(--bank-course);
+}
+.bank-tab[data-bank="course"][aria-selected="true"]::after {
+  border-block-end-color: var(--bank-course);
 }
 
 /* 做题模式胶囊切换 */
@@ -699,15 +785,39 @@ html[data-theme="dark"] .btn-primary { color: #0c1415; }
   gap: 12px;
   margin-bottom: 14px;
 }
-.toolbar-left h2 { margin: 0 0 2px; font-size: 20px; }
-.toolbar-left p { margin: 0; font-size: 13px; }
+.toolbar-left h2 { margin: 0; font-size: 20px; }
+.toolbar-left p { margin: 2px 0 0; font-size: 13px; }
+.toolbar-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* 题库来源徽章：默认松石青（题库一），.course 切换为靛蓝（题库二） */
+.bank-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bank-pill.course {
+  border-color: var(--bank-course-line);
+  background: var(--bank-course-soft);
+  color: var(--bank-course);
+}
 .toolbar-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.drill-filters { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.drill-filters { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .filter-select {
   padding: 5px 10px;
   border-radius: 8px;
@@ -716,6 +826,20 @@ html[data-theme="dark"] .btn-primary { color: #0c1415; }
   color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
+}
+.filter-search {
+  width: 190px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.filter-search:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
 }
 .filter-toggle {
   display: inline-flex;
@@ -759,7 +883,51 @@ html[data-theme="dark"] .btn-primary { color: #0c1415; }
   gap: 18px;
   align-items: start;
 }
+.questions-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
 .questions-col { display: flex; flex-direction: column; gap: 16px; }
+/* 大题库分页工具栏 */
+.pager-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.pager-info {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pager-select {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
 .section-head {
   padding: 10px 14px;
   border-radius: 12px;
@@ -781,6 +949,11 @@ html[data-theme="dark"] .btn-primary { color: #0c1415; }
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
   scroll-margin-top: 120px;
+}
+/* 延后渲染首屏之外的题卡（配合占位高度防滚动条跳动），保障大题库滑动流畅 */
+.q-card:nth-child(n + 6) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 240px;
 }
 .q-card.is-right { border-color: var(--ok-line); }
 .q-card.is-wrong { border-color: var(--err-line); }
@@ -1125,4 +1298,7 @@ dialog::backdrop {
   .header-inner { padding: 8px 12px; }
   .brand-text span { display: none; }
   .judge-row { max-width: none; }
+  .bank-tab { padding: 9px 12px 11px; font-size: 13.5px; }
+  .filter-search { width: 100%; }
+  .pager-bar { justify-content: center; }
 }

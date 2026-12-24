@@ -1,55 +1,119 @@
 /**
- * 大学生心理健康教育模拟考场 —— 主交互逻辑（纯原生 JS · 零外部依赖）
- * 功能覆盖：
- *   1. 四种入口：均衡随机 70 题卷、固定卷 A（基础夯实）、固定卷 B（进阶辨析）、全库分模块专项刷
- *   2. 模拟考试（60 分钟倒计时 + 交卷评分 + 10 模块诊断条）与刷题解析（随做随查）双模式
- *   3. 错题本专项重练（错题自动收录，做对可一键移出错题本）
- *   4. 10 大模块高频考点速记折叠卡
- *   5. 本地自定义题库 JSON 导入/校验/清空（纯本地存储，全程 escHtml 防 XSS）
- *   6. 成绩单导出 .txt、浅/深色主题切换与 Safari closedby 降级
+ * 大学生心理健康教育模拟考场 —— 双题库独立主交互逻辑（纯原生 JS · 零外部依赖）
+ * 核心设计：
+ *   1. 双题库注册表 BANKS 彻底隔离两套题库的数据、会话、成绩、错题本、筛选与自定义题：
+ *      - quiz   : 章节测验库（200 题，data.js，localStorage 键 psychology_exam_v2，完全兼容旧存档）
+ *      - course : 课程全题库（1601 题，data_full.js，localStorage 键 psychology_course_v1）
+ *   2. 无障碍 tablist 双题库切换器（支持 focusgroup 与左右/Home/End 键盘降级）
+ *   3. 大题库高性能支撑：刷题/分章/错题本超过 50 题自动分页 + 关键词搜索 + qMap 缓存
+ *   4. 模拟考试（60/30 分钟倒计时 + 交卷评分 + 10 章诊断）与刷题解析双模式
+ *   5. 本地自定义 JSON 导入（全程 escHtml 防 XSS）、成绩单 .txt 导出、打印试卷/答案与主题切换
  */
 (function () {
   "use strict";
 
-  const DATA = window.PSYCHOLOGY_EXAM_DATA;
-  // v2 独立存储键：避免与旧版 180 题存档的题目 ID 冲突
-  const STORAGE_KEY = "psychology_exam_v2";
+  // ---------------------- 双题库注册与基础常量 ----------------------
+  const ACTIVE_BANK_KEY = "psychology_active_bank";
   const THEME_KEY = "portal_theme";
   const DURATION_MIN = 60;
   const CHAPTER_DURATION_MIN = 30;
+  const PAGE_SIZE = 50;             // 大题库每页渲染题数上限，避免千题一次性挂载卡顿
+  const PRINT_MAX_QUESTIONS = 200;  // 单次打印上限，防止未筛选全库 1601 题卡死打印预览
   const SCORE_MAP = { single: 1.5, multi: 2, judge: 1 };
   const TYPE_LABELS = { single: "单选题", multi: "多选题", judge: "判断题" };
   const OPTION_KEYS = ["A", "B", "C", "D", "E", "F"];
 
-  if (!DATA || !Array.isArray(DATA.questions) || !Array.isArray(DATA.modules)) {
-    document.body.innerHTML = "<p style='padding:24px'>题库数据 data.js 未能加载，请检查文件路径。</p>";
+  // 双题库配置：两套数据对象与 localStorage 存储键完全分离，互不混题
+  const BANKS = {
+    quiz: {
+      id: "quiz",
+      tabId: "tabBankQuiz",
+      label: "章节测验库",
+      shortLabel: "题库一 · 章节测验",
+      storageKey: "psychology_exam_v2",
+      data: window.PSYCHOLOGY_EXAM_DATA,
+      chapterTimed: true,           // 测验库每章 20 题为 30 分钟/100 分原卷
+      chapterSectionTitle: "章节原卷",
+      chapterSectionHint: "每章 20 题 · 30 分钟",
+      printSubtitle: "课程第 1–10 章章节测验原卷库（200 题）",
+    },
+    course: {
+      id: "course",
+      tabId: "tabBankCourse",
+      label: "课程全题库",
+      shortLabel: "题库二 · 课程全库",
+      storageKey: "psychology_course_v1",
+      data: window.PSYCHOLOGY_COURSE_BANK_DATA,
+      chapterTimed: false,          // 课程全库每章 141–178 题，采用不限时分章刷题
+      chapterSectionTitle: "分章题库",
+      chapterSectionHint: "每章 141–178 题 · 不限时刷题",
+      printSubtitle: "超星学习通《大学生心理健康》课程全题库（1601 题）",
+    },
+  };
+
+  // 校验题库是否可用；两套都缺失时给出明确提示
+  function isBankValid(bank) {
+    return Boolean(bank && bank.data && Array.isArray(bank.data.questions) && Array.isArray(bank.data.modules));
+  }
+
+  /** 按 URL ?bank= 参数 -> 上次选定库 -> 默认 quiz 的顺序确定初始题库 */
+  function resolveInitialBankId() {
+    let preferred = "quiz";
+    try {
+      const urlBank = new URLSearchParams(window.location.search).get("bank");
+      const savedBank = localStorage.getItem(ACTIVE_BANK_KEY);
+      if (urlBank && BANKS[urlBank]) preferred = urlBank;
+      else if (savedBank && BANKS[savedBank]) preferred = savedBank;
+    } catch (e) {}
+
+    if (isBankValid(BANKS[preferred])) return preferred;
+    const fallback = Object.keys(BANKS).find((id) => isBankValid(BANKS[id]));
+    return fallback || null;
+  }
+
+  const initialBankId = resolveInitialBankId();
+  if (!initialBankId) {
+    document.body.innerHTML = "<p style='padding:24px'>题库数据 data.js / data_full.js 未能加载，请检查文件路径。</p>";
     return;
   }
 
-  // ---------------------- 基础工具函数 ----------------------
+  // ---------------------- 基础工具与状态变量 ----------------------
   const $ = (id) => document.getElementById(id);
-  const modMap = new Map(DATA.modules.map((m) => [m.id, m]));
 
-  let store = loadStore();
-  let activeKey = null; // "random" | "paperA" | "paperB" | "bank" | "wrong"
-  let timerHandle = null;
-  let toastTimer = null;
+  let activeBankId = initialBankId;
+  let DATA = BANKS[activeBankId].data;
+  let modMap = new Map(DATA.modules.map((m) => [m.id, m]));
+  let store = loadStore(BANKS[activeBankId].storageKey);
 
-  /** 默认本地存储结构 */
+  let activeKey = null;         // "random" | "paperA" | "paperB" | "bank" | "wrong" | "ch1".."ch10"
+  let currentPage = 1;          // 大题库当前页码（1 起算）
+  let searchQuery = "";         // 刷题/分章/错题本搜索关键词
+  let searchDebounce = null;    // 搜索输入防抖定时器
+  let timerHandle = null;       // 倒计时句柄
+  let toastTimer = null;        // Toast 提示句柄
+  // 缓存最近一次渲染的答题卡上下文，避免单击选项时反复全量筛选 1601 题
+  let lastSheetCtx = { items: [], slice: [], paginated: false };
+
+  /** 获取当前激活的题库配置对象 */
+  function getActiveBank() {
+    return BANKS[activeBankId];
+  }
+
+  /** 默认本地存储结构（两个题库各自独立保存一份） */
   function defaultStore() {
     return {
       lastMode: "exam",
-      sessions: {},      // 每个入口独立的作答会话
-      wrongIds: [],      // 错题本题目 ID 数组
-      customQuestions: [], // 用户本地导入的自定义题
+      sessions: {},          // 每个入口独立的作答会话
+      wrongIds: [],          // 本题库专属错题本题目 ID 数组
+      customQuestions: [],   // 本题库专属自定义导入题
       drillFilter: { moduleId: "all", type: "all" },
     };
   }
 
-  /** 安全读取 localStorage */
-  function loadStore() {
+  /** 按指定存储键安全读取 localStorage */
+  function loadStore(storageKey) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (!raw) return defaultStore();
       const parsed = JSON.parse(raw);
       return {
@@ -65,14 +129,14 @@
     }
   }
 
-  /** 安全保存 localStorage */
+  /** 将当前题库状态保存到其独立存储键 */
   function saveStore() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      localStorage.setItem(getActiveBank().storageKey, JSON.stringify(store));
     } catch (e) {}
   }
 
-  /** HTML 安全转义（渲染题干、解析、自定义导入内容前必须调用） */
+  /** HTML 安全转义（渲染题干、选项、解析及自定义导入内容前必须调用，防 XSS） */
   function escHtml(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -82,20 +146,21 @@
       .replace(/'/g, "&#39;");
   }
 
-  /** 底部轻提示 */
+  /** 底部轻提示 Toast */
   function showToast(msg) {
     const el = $("toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
   }
 
-  /** 返回合并后的全量题库映射（内置 180 题 + 自定义导入题） */
+  /** 返回当前题库合并后的全量题目列表（内置题 + 本库自定义导入题） */
   function getAllQuestions() {
     return DATA.questions.concat(store.customQuestions);
   }
 
+  /** 构造当前题库的题目 ID -> 题目对象映射表（单次渲染内应缓存复用） */
   function getQuestionMap() {
     return new Map(getAllQuestions().map((q) => [q.id, q]));
   }
@@ -122,7 +187,7 @@
     const renderedDark = curStored ? curStored === "dark" : getSystemDark();
     const target = renderedDark ? "light" : "dark";
     const sysPref = getSystemDark() ? "dark" : "light";
-    // 目标方案与系统当前一致时删除存储键，恢复跟随系统偏好
+    // 目标主题与系统一致时移除覆盖键，恢复自动跟随系统偏好
     try {
       if (target === sysPref) localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, target);
@@ -146,8 +211,82 @@
     });
   }
 
-  // ---------------------- 抽卷与会话管理 ----------------------
-  /** 洗牌工具（Fisher-Yates 算法） */
+  // ---------------------- 双题库无障碍 Tab 切换 ----------------------
+  const hasNativeFocusGroup = typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "focusGroup");
+  const bankTabButtons = Array.from(document.querySelectorAll("#bankTabList [role='tab']"));
+
+  /** 同步 Tab 的选中态、focusgroupstart 标记及面板的 aria-labelledby */
+  function syncBankTabsUI() {
+    const activeBank = getActiveBank();
+    bankTabButtons.forEach((btn) => {
+      const bid = btn.dataset.bank;
+      const available = isBankValid(BANKS[bid]);
+      const selected = bid === activeBankId;
+      btn.disabled = !available;
+      btn.setAttribute("aria-selected", String(selected));
+      btn.toggleAttribute("focusgroupstart", selected);
+      // 浏览器未原生支持 focusgroup 时，由 roving tabindex 保证仅选中 Tab 留在 Tab 键序中
+      if (!hasNativeFocusGroup) btn.tabIndex = selected ? 0 : -1;
+    });
+    const panel = $("bankPanel");
+    if (panel) panel.setAttribute("aria-labelledby", activeBank.tabId);
+  }
+
+  /** 切换当前激活题库并完整重载其独立进度、章节目录与速记卡 */
+  function switchBank(bankId, forceRefresh) {
+    if (!BANKS[bankId] || !isBankValid(BANKS[bankId])) {
+      showToast("该题库数据未加载，无法切换");
+      return;
+    }
+    if (!forceRefresh && bankId === activeBankId) return;
+
+    // 切换前先保存旧题库状态并停止倒计时
+    if (!forceRefresh) saveStore();
+    stopTimer();
+
+    activeBankId = bankId;
+    DATA = BANKS[activeBankId].data;
+    modMap = new Map(DATA.modules.map((m) => [m.id, m]));
+    store = loadStore(BANKS[activeBankId].storageKey);
+
+    try { localStorage.setItem(ACTIVE_BANK_KEY, activeBankId); } catch (e) {}
+
+    // 重置分页与搜索状态
+    currentPage = 1;
+    searchQuery = "";
+    if ($("inpSearch")) $("inpSearch").value = "";
+
+    syncBankTabsUI();
+    renderGuidePanel();
+    renderStartView();
+  }
+
+  // 点击 Tab 切换题库
+  $("bankTabList").addEventListener("click", (e) => {
+    const tab = e.target.closest("[role='tab']");
+    if (!tab || tab.disabled) return;
+    switchBank(tab.dataset.bank, false);
+  });
+
+  // 键盘左右 / Home / End 切换（selection follows focus，兼顾无 focusgroup 的 Firefox/Safari）
+  $("bankTabList").addEventListener("keydown", (e) => {
+    const enabledTabs = bankTabButtons.filter((b) => !b.disabled);
+    const curIdx = enabledTabs.indexOf(document.activeElement);
+    if (curIdx === -1) return;
+    let nextIdx = null;
+    if (e.key === "ArrowRight") nextIdx = (curIdx + 1) % enabledTabs.length;
+    else if (e.key === "ArrowLeft") nextIdx = (curIdx - 1 + enabledTabs.length) % enabledTabs.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = enabledTabs.length - 1;
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const target = enabledTabs[nextIdx];
+    target.focus();
+    switchBank(target.dataset.bank, false);
+  });
+
+  // ---------------------- 抽卷与入口类型工具 ----------------------
+  /** Fisher-Yates 洗牌算法，保证等概率随机抽题 */
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -157,50 +296,76 @@
     return a;
   }
 
-  /** 判断是否为单章原卷 key（ch1..ch10） */
+  /** 判断是否为章节入口 key（ch1..ch10） */
   function isChapterKey(key) {
     return typeof key === "string" && /^ch([1-9]|10)$/.test(key);
   }
 
-  /** 按试卷类型计算单题分值：单章原卷 20 题每题 5 分，其余按题型分值 */
+  /** 判断是否为限时计分的章节原卷（仅题库一的 ch1..ch10） */
+  function isTimedChapter(key) {
+    return Boolean(getActiveBank().chapterTimed && isChapterKey(key));
+  }
+
+  /** 判断是否为不限时刷题/筛选/分页入口（全库刷题、错题本、以及题库二的分章题库） */
+  function isDrillEntry(key) {
+    return key === "bank" || key === "wrong" || (!getActiveBank().chapterTimed && isChapterKey(key));
+  }
+
+  /** 单题分值：测验库章节原卷每题 5 分（20×5=100），其余按题型 1.5/2/1 分 */
   function getQuestionPoints(q, key) {
-    return isChapterKey(key) ? 5 : (SCORE_MAP[q.type] || 1);
+    return isTimedChapter(key) ? 5 : (SCORE_MAP[q.type] || 1);
   }
 
-  /** 按试卷类型返回考试限时（分钟） */
+  /** 考试时长（分钟）：测验库章节原卷 30 分钟，综合卷 60 分钟 */
   function getDurationMin(key) {
-    return isChapterKey(key) ? CHAPTER_DURATION_MIN : DURATION_MIN;
+    return isTimedChapter(key) ? CHAPTER_DURATION_MIN : DURATION_MIN;
   }
 
-  /** 按 10 章分层随机抽取 40 单选 + 10 多选 + 20 判断 = 70 题（满分 100） */
+  /** 按 10 章分层随机抽取 40 单选 + 10 多选 + 20 判断 = 70 题（严格满分 100 分） */
   function drawBalancedRandomIds() {
     const singles = [];
     const singlePoolRest = [];
     const multis = [];
     const judges = [];
+    // 若每章单选均不少于 4 道（如题库二 1601 题），则每章严格抽 4 单 + 1 多 + 2 判
+    const everyModHas4Single = DATA.modules.every(
+      (m) => DATA.questions.filter((q) => q.moduleId === m.id && q.type === "single").length >= 4
+    );
+
     DATA.modules.forEach((m) => {
       const pool = DATA.questions.filter((q) => q.moduleId === m.id);
       const shuffledSingles = shuffle(pool.filter((q) => q.type === "single"));
-      // 每章先保底抽 3 道单选（共 30 题），剩余单选统一入池再补 10 题凑满 40 道
-      singles.push(...shuffledSingles.slice(0, 3).map((q) => q.id));
-      singlePoolRest.push(...shuffledSingles.slice(3).map((q) => q.id));
+      if (everyModHas4Single) {
+        singles.push(...shuffledSingles.slice(0, 4).map((q) => q.id));
+      } else {
+        // 兼容题库一（200 题）：每章先保底抽 3 道单选（共 30 题），剩余单选入池再补 10 道
+        singles.push(...shuffledSingles.slice(0, 3).map((q) => q.id));
+        singlePoolRest.push(...shuffledSingles.slice(3).map((q) => q.id));
+      }
       multis.push(...shuffle(pool.filter((q) => q.type === "multi")).slice(0, 1).map((q) => q.id));
       judges.push(...shuffle(pool.filter((q) => q.type === "judge")).slice(0, 2).map((q) => q.id));
     });
-    singles.push(...shuffle(singlePoolRest).slice(0, 10));
+
+    if (!everyModHas4Single) {
+      singles.push(...shuffle(singlePoolRest).slice(0, 10));
+    }
     return [...shuffle(singles), ...shuffle(multis), ...shuffle(judges)];
   }
 
-  /** 根据入口 key 获取精简后的试卷元信息（cardTitle/meta 用于首页短卡片，title/sub 用于做题页） */
+  /** 根据入口 key 获取试卷标题与元信息（兼容双题库差异） */
   function getEntryMeta(key) {
     if (isChapterKey(key)) {
       const mod = modMap.get(key);
-      // 去掉“第X章 ”前缀，只保留编号 + 简洁章节名
       const shortTitle = mod ? mod.name.replace(/^第\d+章\s*/, "") : key;
       const chNo = mod && mod.chapter ? mod.chapter : key;
       const title = `${chNo} ${shortTitle}`;
-      const meta = "20 题 · 100 分 · 30 分钟";
-      return { title, cardTitle: title, meta, sub: meta, badge: `${chNo} 原卷`, timed: true };
+      if (isTimedChapter(key)) {
+        const meta = "20 题 · 100 分 · 30 分钟";
+        return { title, cardTitle: title, meta, sub: meta, badge: `${chNo} 原卷`, timed: true };
+      }
+      const chLen = (DATA.chapterPapers && DATA.chapterPapers[key] ? DATA.chapterPapers[key].length : 0);
+      const meta = `${chLen} 题 · 不限时刷题`;
+      return { title, cardTitle: title, meta, sub: meta, badge: `${chNo} 题库`, timed: false };
     }
     if (key === "random") {
       const meta = "70 题 · 100 分 · 60 分钟";
@@ -221,8 +386,8 @@
     return { title: "错题本", cardTitle: "错题本", meta: "不限时", sub: "不限时", badge: "错题重练", timed: false };
   }
 
-  /** 读取或初始化指定入口会话 */
-  function getSession(key) {
+  /** 读取或初始化当前题库下指定入口的独立会话 */
+  function getSession(key, cachedQMap) {
     if (!store.sessions[key]) {
       let ids = [];
       if (key === "random") ids = drawBalancedRandomIds();
@@ -232,11 +397,12 @@
       else if (key === "bank") ids = getAllQuestions().map((q) => q.id);
       else if (key === "wrong") ids = store.wrongIds.slice();
 
+      const meta = getEntryMeta(key);
       store.sessions[key] = {
-        mode: (key === "bank" || key === "wrong") ? "practice" : (store.lastMode || "exam"),
+        mode: meta.timed ? (store.lastMode || "exam") : "practice",
         phase: "idle", // idle | running | finished
         questionIds: ids,
-        answers: {},   // single/judge 为字符串；multi 为排序字母数组
+        answers: {},   // single/judge 存字符串；multi 存排序后的字母数组
         revealed: {},  // 刷题模式已核对题目 ID
         flags: {},     // 标疑题目 ID
         remainingSec: getDurationMin(key) * 60,
@@ -245,11 +411,13 @@
         finishedAt: null,
       };
     }
-    // 全库与错题本始终按最新题库/错题集同步 ID
+
     const s = store.sessions[key];
-    if (key === "bank") s.questionIds = getAllQuestions().map((q) => q.id);
-    if (key === "wrong") {
-      const qMap = getQuestionMap();
+    // 全库刷题与错题本始终按最新题库/错题集同步题目列表
+    if (key === "bank") {
+      s.questionIds = getAllQuestions().map((q) => q.id);
+    } else if (key === "wrong") {
+      const qMap = cachedQMap || getQuestionMap();
       s.questionIds = store.wrongIds.filter((id) => qMap.has(id));
     }
     return s;
@@ -265,9 +433,7 @@
   function checkCorrect(q, val) {
     if (!isAnswered(q, val)) return false;
     if (q.type === "multi") {
-      const userSig = val.slice().sort().join("");
-      const ansSig = q.answer.slice().sort().join("");
-      return userSig === ansSig;
+      return val.slice().sort().join("") === q.answer.slice().sort().join("");
     }
     return val === q.answer;
   }
@@ -287,13 +453,15 @@
     return val;
   }
 
-  /** 记录或移除错题 */
+  /** 向当前题库专属错题本添加错题 */
   function addWrongId(qid) {
     if (!store.wrongIds.includes(qid)) {
       store.wrongIds.push(qid);
       saveStore();
     }
   }
+
+  /** 从当前题库专属错题本移除已掌握题目 */
   function removeWrongId(qid) {
     const idx = store.wrongIds.indexOf(qid);
     if (idx !== -1) {
@@ -302,7 +470,7 @@
     }
   }
 
-  /** 统计成绩与 10 章正确率（支持单章原卷每题 5 分计分） */
+  /** 统计本次成绩、各题型得分与 10 章正确率 */
   function computeScoreStats(session, key) {
     const qMap = getQuestionMap();
     const byType = {
@@ -333,7 +501,6 @@
       if (ok) byMod[q.moduleId].right += 1;
     });
 
-    // 按满分折算 100 分制（综合卷与单章原卷 maxScore 均为 100）
     const pctScore = maxScore > 0 ? Math.round((totalScore / maxScore) * 1000) / 10 : 0;
     return { totalScore, maxScore, pctScore, byType, byMod };
   }
@@ -342,6 +509,10 @@
   function renderStartView() {
     stopTimer();
     activeKey = null;
+    const bank = getActiveBank();
+    const qMap = getQuestionMap();
+    const totalAll = getAllQuestions().length;
+
     $("viewStart").classList.remove("hidden");
     $("viewExam").classList.add("hidden");
     $("examModeBadge").classList.add("hidden");
@@ -349,24 +520,27 @@
     $("btnToggleSheet").classList.add("hidden");
     $("btnSubmitTop").classList.add("hidden");
 
+    // 同步当前题库标题、副标题与章节区提示
+    $("headerSub").textContent = `${bank.label} · ${DATA.questions.length} 题（双库独立）`;
+    $("heroSub").textContent = `当前：${bank.label}（${DATA.questions.length} 题）· 两套题库与进度完全分开`;
+    $("chapterSectionTitle").textContent = bank.chapterSectionTitle;
+    $("chapterSectionHint").textContent = bank.chapterSectionHint;
+
     // 同步模式单选框
     document.querySelectorAll('input[name="runMode"]').forEach((r) => {
       r.checked = r.value === (store.lastMode || "exam");
     });
 
+    // 渲染综合练习 4 张精简卡片
     const cards = ["random", "paperA", "paperB", "bank"];
-    const totalAll = getAllQuestions().length;
-    $("headerSub").textContent = "10 章 · 200 题";
-
-    // 精简综合练习卡片：只保留标题、状态、一行短信息与按钮
     $("paperGrid").innerHTML = cards.map((key) => {
       const meta = getEntryMeta(key);
-      const s = getSession(key);
+      const s = getSession(key, qMap);
       let statusText = "待开始";
       let doneCls = "";
-      if (s.phase === "running") {
+      if (s.phase === "running" && key !== "bank") {
         const answeredCount = s.questionIds.filter((id) => {
-          const q = getQuestionMap().get(id);
+          const q = qMap.get(id);
           return q && isAnswered(q, s.answers[id]);
         }).length;
         statusText = `${answeredCount}/${s.questionIds.length}`;
@@ -375,7 +549,7 @@
         doneCls = " done";
       } else if (key === "bank") {
         const revCount = Object.keys(s.revealed || {}).length;
-        statusText = revCount > 0 ? `${revCount}/${totalAll}` : "待开始";
+        statusText = revCount > 0 ? `已核对 ${revCount}/${totalAll}` : "待开始";
         if (revCount > 0) doneCls = " done";
       }
 
@@ -397,24 +571,51 @@
         </article>`;
     }).join("");
 
-    // 精简 10 张章节原卷卡片：只留编号、状态与去掉“第X章 ”前缀的短标题
-    const qMap = getQuestionMap();
+    // 渲染 10 张章节卡片（题库一为 20 题原卷，题库二显示单/多/判分布与核对进度）
     $("chapterGrid").innerHTML = DATA.modules.map((m) => {
-      const s = getSession(m.id);
+      const s = getSession(m.id, qMap);
       const ids = s.questionIds;
       const shortTitle = m.name.replace(/^第\d+章\s*/, "");
       let stText = "待开始";
       let stCls = "";
-      if (s.phase === "running") {
-        const done = ids.filter((id) => {
+      let metaLine = "";
+
+      if (bank.chapterTimed) {
+        if (s.phase === "running") {
+          const done = ids.filter((id) => {
+            const q = qMap.get(id);
+            return q && isAnswered(q, s.answers[id]);
+          }).length;
+          stText = `${done}/${ids.length}`;
+        } else if (s.bestScore != null) {
+          stText = `${s.bestScore}分`;
+          stCls = " done";
+        }
+      } else {
+        // 统计本章单选 / 多选 / 判断数量用于展示精简副行
+        let sCnt = 0;
+        let mCnt = 0;
+        let jCnt = 0;
+        let revCount = 0;
+        let ansCount = 0;
+        ids.forEach((id) => {
           const q = qMap.get(id);
-          return q && isAnswered(q, s.answers[id]);
-        }).length;
-        stText = `${done}/${ids.length}`;
-      } else if (s.bestScore != null) {
-        stText = `${s.bestScore}分`;
-        stCls = " done";
+          if (!q) return;
+          if (q.type === "single") sCnt += 1;
+          else if (q.type === "multi") mCnt += 1;
+          else if (q.type === "judge") jCnt += 1;
+          if (s.revealed && s.revealed[id]) revCount += 1;
+          if (isAnswered(q, s.answers[id])) ansCount += 1;
+        });
+        metaLine = `<span class="chapter-meta">${ids.length} 题 · ${sCnt}单 ${mCnt}多 ${jCnt}判</span>`;
+        if (revCount > 0) {
+          stText = `已核对 ${revCount}/${ids.length}`;
+          stCls = " done";
+        } else if (ansCount > 0) {
+          stText = `已答 ${ansCount}/${ids.length}`;
+        }
       }
+
       return `
         <button type="button" class="chapter-card" data-open-entry="${escHtml(m.id)}">
           <div class="chapter-card-top">
@@ -422,11 +623,12 @@
             <span class="chapter-status${stCls}">${escHtml(stText)}</span>
           </div>
           <span class="chapter-title">${escHtml(shortTitle)}</span>
+          ${metaLine}
         </button>`;
     }).join("");
 
-    // 工具胶囊只显示数字角标，数量为 0 时自动隐藏
-    const validWrong = store.wrongIds.filter((id) => getQuestionMap().has(id));
+    // 更新当前题库专属错题数与自定义题数角标
+    const validWrong = store.wrongIds.filter((id) => qMap.has(id));
     $("wrongBookCount").textContent = String(validWrong.length);
     $("wrongBookCount").classList.toggle("hidden", validWrong.length === 0);
     $("customCountBadge").textContent = String(store.customQuestions.length);
@@ -476,7 +678,7 @@
     }, 1000);
   }
 
-  // ---------------------- 渲染考点速记面板 ----------------------
+  // ---------------------- 渲染考点速记与筛选选项 ----------------------
   function renderGuidePanel() {
     const html = `<div class="guide-grid">${DATA.modules.map((m) => `
       <div class="guide-card">
@@ -486,30 +688,37 @@
     $("checklistPanel").innerHTML = html;
   }
 
-  /** 填充模块筛选下拉选项（含自定义题分类） */
+  /** 填充模块筛选下拉选项（含当前库自定义导入题分类） */
   function populateModuleSelect() {
     const sel = $("selModule");
     sel.innerHTML = `<option value="all">全部模块</option>` +
       DATA.modules.map((m) => `<option value="${escHtml(m.id)}">${escHtml(m.name)}</option>`).join("") +
       `<option value="custom">自定义导入题</option>`;
-    sel.value = store.drillFilter.moduleId || "all";
+    const curVal = store.drillFilter.moduleId || "all";
+    sel.value = Array.from(sel.options).some((opt) => opt.value === curVal) ? curVal : "all";
     $("selType").value = store.drillFilter.type || "all";
   }
 
   // ---------------------- 视图 2：进入并渲染考场 ----------------------
   function openEntry(key, forceNewRandom) {
+    const qMap = getQuestionMap();
     if (key === "wrong") {
-      const qMap = getQuestionMap();
       const validWrong = store.wrongIds.filter((id) => qMap.has(id));
       if (!validWrong.length) {
-        showToast("错题本目前是空的，先去做一套模拟卷吧！");
+        showToast(`${getActiveBank().label}错题本目前为空，先去做几道题吧！`);
         return;
       }
     }
 
     activeKey = key;
-    const s = getSession(key);
+    currentPage = 1;
+    searchQuery = "";
+    $("inpSearch").value = "";
+
+    const bank = getActiveBank();
+    const s = getSession(key, qMap);
     const meta = getEntryMeta(key);
+    const isDrill = isDrillEntry(key);
 
     if (key === "random" && forceNewRandom) {
       s.questionIds = drawBalancedRandomIds();
@@ -523,8 +732,6 @@
       s.mode = meta.timed ? (store.lastMode || "exam") : "practice";
       s.phase = "running";
       if (!s.questionIds.length && key === "random") s.questionIds = drawBalancedRandomIds();
-    } else if (s.phase === "running" && meta.timed && key !== "bank" && key !== "wrong") {
-      // 保留原运行中模式，避免误切丢失进度
     }
 
     saveStore();
@@ -533,12 +740,18 @@
     $("btnToggleSheet").classList.remove("hidden");
     $("activePaperTitle").textContent = meta.title;
     $("activePaperSub").textContent = meta.sub;
+    // 更新做题页顶部的题库徽章颜色与文案
+    const bankBadge = $("activeBankBadge");
+    bankBadge.textContent = bank.shortLabel;
+    bankBadge.classList.toggle("course", activeBankId === "course");
+
     $("chkWrongOnly").checked = false;
     $("chkFlagOnly").checked = false;
     $("checklistPanel").classList.add("hidden");
 
-    const isDrill = (key === "bank" || key === "wrong");
+    // 刷题/错题本/课程全库分章刷题均展示筛选与搜索工具条；单章内部隐藏“按模块筛选”
     $("drillFilters").classList.toggle("hidden", !isDrill);
+    $("wrapModuleFilter").classList.toggle("hidden", isChapterKey(key));
     $("btnReroll").classList.toggle("hidden", key !== "random");
 
     if (isDrill) populateModuleSelect();
@@ -560,31 +773,76 @@
     $("btnRetakeSheet").classList.toggle("hidden", !isFinished && meta.timed && s.mode === "exam");
   }
 
-  /** 根据筛选条件获取当前要显示的题目列表 */
-  function getFilteredQuestions(s) {
-    const qMap = getQuestionMap();
+  /** 根据筛选条件、关键词搜索与标记过滤当前题单 */
+  function getFilteredQuestions(s, cachedQMap) {
+    const qMap = cachedQMap || getQuestionMap();
     const wrongOnly = $("chkWrongOnly").checked;
     const flagOnly = $("chkFlagOnly").checked;
-    const isDrill = (activeKey === "bank" || activeKey === "wrong");
+    const isDrill = isDrillEntry(activeKey);
+    const inSingleChapter = isChapterKey(activeKey);
+    const kw = searchQuery.trim().toLowerCase();
 
     return s.questionIds
       .map((id, idx) => ({ q: qMap.get(id), origIdx: idx }))
       .filter(({ q }) => {
         if (!q) return false;
         if (isDrill) {
-          if (store.drillFilter.moduleId !== "all" && q.moduleId !== store.drillFilter.moduleId) return false;
-          if (store.drillFilter.type !== "all" && q.type !== store.drillFilter.type) return false;
+          // 关键防护：在单章题库内不应用 moduleId 筛选，防止误把本章所有题过滤空
+          if (!inSingleChapter && store.drillFilter.moduleId !== "all" && q.moduleId !== store.drillFilter.moduleId) {
+            return false;
+          }
+          if (store.drillFilter.type !== "all" && q.type !== store.drillFilter.type) {
+            return false;
+          }
+          if (kw) {
+            const hitStem = (q.stem || "").toLowerCase().includes(kw);
+            const hitOpt = (q.options || []).some((o) => (o.text || "").toLowerCase().includes(kw));
+            const hitExp = (q.explanation || "").toLowerCase().includes(kw);
+            if (!hitStem && !hitOpt && !hitExp) return false;
+          }
         }
         const revealed = s.phase === "finished" || Boolean(s.revealed[q.id]);
-        if (wrongOnly) {
-          if (!revealed || checkCorrect(q, s.answers[q.id])) return false;
-        }
+        if (wrongOnly && (!revealed || checkCorrect(q, s.answers[q.id]))) return false;
         if (flagOnly && !s.flags[q.id]) return false;
         return true;
       });
   }
 
-  /** 渲染交卷成绩与 10 章诊断条（单章原卷只显示本章题型汇总，避免 9 个空白条） */
+  /** 渲染上下双分页条（仅当刷题/分章/错题本筛选结果超过 PAGE_SIZE 时显示） */
+  function renderPagerBars(totalItems, totalPages) {
+    const show = isDrillEntry(activeKey) && totalItems > PAGE_SIZE;
+    const topEl = $("pagerTop");
+    const botEl = $("pagerBottom");
+    if (!show) {
+      topEl.classList.add("hidden");
+      botEl.classList.add("hidden");
+      topEl.innerHTML = "";
+      botEl.innerHTML = "";
+      return;
+    }
+
+    const optHtml = Array.from({ length: totalPages }, (_, i) => {
+      const p = i + 1;
+      const from = i * PAGE_SIZE + 1;
+      const to = Math.min(totalItems, p * PAGE_SIZE);
+      return `<option value="${p}"${p === currentPage ? " selected" : ""}>第 ${p} 页 (${from}–${to})</option>`;
+    }).join("");
+
+    const barHtml = `
+      <span class="pager-info">第 ${currentPage} / ${totalPages} 页 · 共 ${totalItems} 题</span>
+      <div class="pager-controls">
+        <button type="button" class="btn btn-sm btn-ghost" data-page-go="prev" ${currentPage <= 1 ? "disabled" : ""}>上一页</button>
+        <select class="pager-select" data-page-jump="1" aria-label="跳转页码">${optHtml}</select>
+        <button type="button" class="btn btn-sm btn-ghost" data-page-go="next" ${currentPage >= totalPages ? "disabled" : ""}>下一页</button>
+      </div>`;
+
+    topEl.classList.remove("hidden");
+    botEl.classList.remove("hidden");
+    topEl.innerHTML = barHtml;
+    botEl.innerHTML = barHtml;
+  }
+
+  /** 渲染交卷成绩与 10 章正确率诊断条 */
   function renderResultBanner(s) {
     const box = $("resultBanner");
     const meta = getEntryMeta(activeKey);
@@ -610,7 +868,7 @@
           </div>`;
       }).join("");
       diagHtml = `
-        <div class="module-diag-title">10 章正确率诊断（薄弱章节建议打开对应“原卷”或“考点速记”复盘）</div>
+        <div class="module-diag-title">10 章正确率诊断（薄弱章节建议打开对应章节或考点速记复盘）</div>
         <div class="module-bars">${modBars}</div>`;
     }
 
@@ -631,24 +889,41 @@
       ${diagHtml}`;
   }
 
-  /** 渲染题目区 + 答题卡 */
+  /** 渲染题目区（自动分页） + 右侧粘性答题卡 */
   function renderExamContent() {
-    const s = getSession(activeKey);
-    const meta = getEntryMeta(activeKey);
+    const qMap = getQuestionMap();
+    const s = getSession(activeKey, qMap);
+    const isDrill = isDrillEntry(activeKey);
     renderResultBanner(s);
 
-    const list = getFilteredQuestions(s);
-    const container = $("questionsContainer");
+    const list = getFilteredQuestions(s, qMap);
+    // 刷题/分章/错题本超过 PAGE_SIZE 时自动启用分页切片，防止 DOM 过大卡顿
+    const paginated = isDrill && list.length > PAGE_SIZE;
+    const totalPages = paginated ? Math.max(1, Math.ceil(list.length / PAGE_SIZE)) : 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
 
-    if (!list.length) {
-      container.innerHTML = `<div class="empty-state">当前筛选条件下没有可显示的题目，试着关闭筛选或返回首页。</div>`;
+    const startIdx = paginated ? (currentPage - 1) * PAGE_SIZE : 0;
+    const pageSlice = paginated ? list.slice(startIdx, startIdx + PAGE_SIZE) : list;
+    renderPagerBars(list.length, totalPages);
+
+    // 预统计整卷各题型题数，避免在循环中重复扫表
+    const paperTypeCounts = { single: 0, multi: 0, judge: 0 };
+    s.questionIds.forEach((id) => {
+      const item = qMap.get(id);
+      if (item && paperTypeCounts[item.type] != null) paperTypeCounts[item.type] += 1;
+    });
+
+    const container = $("questionsContainer");
+    if (!pageSlice.length) {
+      container.innerHTML = `<div class="empty-state">当前筛选或搜索条件下没有可显示的题目，试着调整条件或清空搜索词。</div>`;
     } else {
       let lastType = null;
       const chunks = [];
-      list.forEach(({ q, origIdx }) => {
-        if (q.type !== lastType && activeKey !== "bank" && activeKey !== "wrong") {
+      pageSlice.forEach(({ q, origIdx }) => {
+        if (q.type !== lastType && !isDrill) {
           lastType = q.type;
-          const cnt = s.questionIds.filter((id) => (getQuestionMap().get(id) || {}).type === q.type).length;
+          const cnt = paperTypeCounts[q.type] || 0;
           const unitPts = getQuestionPoints(q, activeKey);
           chunks.push(`
             <div class="section-head">
@@ -721,7 +996,7 @@
             </div>`;
         }
 
-        // 单章原卷里每题都属同一章，隐藏重复的章节标签；考点标签统一挪进解析区减少视觉干扰
+        // 单章视图内每题均属同一章，隐藏重复的章节标签
         const showModTag = !isChapterKey(activeKey);
         chunks.push(`
           <article class="q-card${cardCls}" id="card_${escHtml(q.id)}">
@@ -745,12 +1020,13 @@
       container.innerHTML = chunks.join("");
     }
 
-    renderAnswerSheet(s, meta);
+    lastSheetCtx = { items: list, slice: pageSlice, paginated };
+    renderAnswerSheet(s, qMap);
   }
 
-  /** 渲染右侧粘性答题卡 */
-  function renderAnswerSheet(s) {
-    const qMap = getQuestionMap();
+  /** 渲染右侧粘性答题卡（分页模式下仅渲染当前页题号，总进度仍统计整个入口） */
+  function renderAnswerSheet(s, cachedQMap) {
+    const qMap = cachedQMap || getQuestionMap();
     const total = s.questionIds.length;
     const answered = s.questionIds.filter((id) => {
       const q = qMap.get(id);
@@ -760,6 +1036,25 @@
     $("sheetProgressText").textContent = `${answered} / ${total}`;
     $("sheetProgressBar").value = pct;
     $("sheetProgressBar").textContent = `${pct}%`;
+
+    const buildDot = (id, idx, q) => {
+      const ans = isAnswered(q, s.answers[id]);
+      const rev = s.phase === "finished" || Boolean(s.revealed[id]);
+      let cls = "sheet-num";
+      if (rev) cls += checkCorrect(q, s.answers[id]) ? " right" : " wrong";
+      else if (ans) cls += " answered";
+      if (s.flags[id]) cls += " flagged";
+      return `<button type="button" class="${cls}" data-jump="${escHtml(id)}">${idx + 1}</button>`;
+    };
+
+    if (lastSheetCtx.paginated) {
+      const dots = lastSheetCtx.slice
+        .map(({ q, origIdx }) => buildDot(q.id, origIdx, q))
+        .join("");
+      $("sheetGridWrap").innerHTML =
+        `<div><div class="sheet-group-title">当前第 ${currentPage} 页（${lastSheetCtx.slice.length} 题）</div><div class="sheet-dots">${dots}</div></div>`;
+      return;
+    }
 
     const groups = [
       { type: "single", label: "单选题" },
@@ -771,30 +1066,22 @@
         .map((id, idx) => ({ id, idx, q: qMap.get(id) }))
         .filter((x) => x.q && x.q.type === g.type);
       if (!items.length) return "";
-      const dots = items.map(({ id, idx, q }) => {
-        const ans = isAnswered(q, s.answers[id]);
-        const rev = s.phase === "finished" || Boolean(s.revealed[id]);
-        let cls = "sheet-num";
-        if (rev) cls += checkCorrect(q, s.answers[id]) ? " right" : " wrong";
-        else if (ans) cls += " answered";
-        if (s.flags[id]) cls += " flagged";
-        return `<button type="button" class="${cls}" data-jump="${escHtml(id)}">${idx + 1}</button>`;
-      }).join("");
+      const dots = items.map(({ id, idx, q }) => buildDot(id, idx, q)).join("");
       return `<div><div class="sheet-group-title">${g.label}（${items.length}）</div><div class="sheet-dots">${dots}</div></div>`;
     }).join("");
   }
 
   // ---------------------- 交卷、重做与导出 ----------------------
   function finishExam(key) {
-    const s = getSession(key);
     const qMap = getQuestionMap();
+    const s = getSession(key, qMap);
     s.phase = "finished";
     s.finishedAt = new Date().toISOString();
     const st = computeScoreStats(s, key);
     s.lastScore = st.pctScore;
     if (s.bestScore == null || st.pctScore > s.bestScore) s.bestScore = st.pctScore;
 
-    // 交卷后自动将答错题收录进错题本
+    // 交卷后自动将答错题收录进当前题库专属错题本
     s.questionIds.forEach((id) => {
       const q = qMap.get(id);
       if (q && !checkCorrect(q, s.answers[id])) addWrongId(id);
@@ -810,12 +1097,14 @@
   }
 
   function exportReportTxt() {
-    const s = getSession(activeKey);
-    const meta = getEntryMeta(activeKey);
+    const bank = getActiveBank();
     const qMap = getQuestionMap();
+    const s = getSession(activeKey, qMap);
+    const meta = getEntryMeta(activeKey);
     const st = computeScoreStats(s, activeKey);
     const lines = [
       `《大学生心理健康教育》模拟考场成绩单`,
+      `题库：${bank.label}`,
       `试卷：${meta.title}`,
       `时间：${new Date().toLocaleString("zh-CN")}`,
       `得分：${st.pctScore} / 100 分`,
@@ -846,7 +1135,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `心理健康模拟成绩单_${activeKey}.txt`;
+    a.download = `心理健康_${activeBankId}_${activeKey}.txt`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -873,7 +1162,7 @@
     }
   ];
 
-  /** 严格校验并标准化用户粘贴的自定义题数组 */
+  /** 严格校验并标准化用户粘贴的自定义题数组（按题库前缀区分 ID） */
   function parseAndValidateCustom(rawText) {
     let arr;
     try {
@@ -884,7 +1173,7 @@
     if (!Array.isArray(arr) || !arr.length) {
       throw new Error("请提供非空的 JSON 数组（以 [ 开头、] 结尾）。");
     }
-    const keys = OPTION_KEYS;
+    const prefix = activeBankId === "course" ? "CC" : "C";
     let seq = store.customQuestions.length;
     const normalized = [];
 
@@ -900,7 +1189,7 @@
       const exp = String(item.explanation || "").trim();
       const kp = String(item.kp || "自定义导入").trim();
       seq += 1;
-      const id = `C${String(seq).padStart(3, "0")}_${Date.now().toString(36).slice(-3)}`;
+      const id = `${prefix}${String(seq).padStart(3, "0")}_${Date.now().toString(36).slice(-3)}`;
 
       if (type === "judge") {
         const ans = String(item.answer || "").toUpperCase();
@@ -914,7 +1203,7 @@
         if (!Array.isArray(item.options) || item.options.length < 2 || item.options.length > 6) {
           throw new Error(`第 ${no} 题的 options 须为包含 2~6 个选项的数组。`);
         }
-        const localKeys = keys.slice(0, item.options.length);
+        const localKeys = OPTION_KEYS.slice(0, item.options.length);
         const opts = item.options.map((o, k) => {
           const text = typeof o === "string" ? o.trim() : String((o && o.text) || "").trim();
           if (!text) throw new Error(`第 ${no} 题第 ${k + 1} 个选项为空。`);
@@ -939,7 +1228,7 @@
   }
 
   function refreshImportDialogInfo() {
-    $("importCountInfo").textContent = `当前已导入 ${store.customQuestions.length} 道自定义题。`;
+    $("importCountInfo").textContent = `当前「${getActiveBank().label}」已导入 ${store.customQuestions.length} 道自定义题。`;
     $("importErrorMsg").classList.add("hidden");
   }
 
@@ -960,12 +1249,9 @@
       return;
     }
     const rerollBtn = e.target.closest("[data-reroll-entry]");
-    if (rerollBtn) {
-      openEntry("random", true);
-    }
+    if (rerollBtn) openEntry("random", true);
   });
 
-  // 10 章原卷网格点击入口
   $("chapterGrid").addEventListener("click", (e) => {
     const openBtn = e.target.closest("[data-open-entry]");
     if (openBtn) openEntry(openBtn.dataset.openEntry, false);
@@ -1015,7 +1301,7 @@
       $("importJsonText").value = "";
       renderStartView();
       $("dlgImport").close();
-      showToast(`成功追加导入 ${added.length} 道自定义题！`);
+      showToast(`已追加导入 ${added.length} 道题到「${getActiveBank().label}」`);
     } catch (err) {
       errEl.textContent = err.message || "导入失败";
       errEl.classList.remove("hidden");
@@ -1024,7 +1310,7 @@
 
   $("btnClearCustom").addEventListener("click", () => {
     if (!store.customQuestions.length) {
-      showToast("当前没有可清空的自定义题目");
+      showToast("当前题库没有可清空的自定义题目");
       return;
     }
     const customIds = new Set(store.customQuestions.map((q) => q.id));
@@ -1033,22 +1319,61 @@
     saveStore();
     refreshImportDialogInfo();
     renderStartView();
-    showToast("已清空全部自定义导入题目");
+    showToast("已清空当前题库的全部自定义题目");
   });
 
-  // 考试页工具栏事件
+  // 筛选、防抖搜索与分页事件
   $("selModule").addEventListener("change", (e) => {
     store.drillFilter.moduleId = e.target.value;
+    currentPage = 1;
     saveStore();
     renderExamContent();
   });
   $("selType").addEventListener("change", (e) => {
     store.drillFilter.type = e.target.value;
+    currentPage = 1;
     saveStore();
     renderExamContent();
   });
-  $("chkWrongOnly").addEventListener("change", renderExamContent);
-  $("chkFlagOnly").addEventListener("change", renderExamContent);
+  $("inpSearch").addEventListener("input", (e) => {
+    clearTimeout(searchDebounce);
+    const val = e.target.value;
+    // 150ms 防抖避免连续键入时频繁重绘
+    searchDebounce = setTimeout(() => {
+      searchQuery = val;
+      currentPage = 1;
+      renderExamContent();
+    }, 150);
+  });
+  $("chkWrongOnly").addEventListener("change", () => {
+    currentPage = 1;
+    renderExamContent();
+  });
+  $("chkFlagOnly").addEventListener("change", () => {
+    currentPage = 1;
+    renderExamContent();
+  });
+
+  // 上下分页栏统一事件委托
+  function handlePagerClick(e) {
+    const btn = e.target.closest("[data-page-go]");
+    if (!btn || btn.disabled) return;
+    currentPage += btn.dataset.pageGo === "next" ? 1 : -1;
+    renderExamContent();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function handlePagerChange(e) {
+    const sel = e.target.closest("select[data-page-jump]");
+    if (!sel) return;
+    currentPage = parseInt(sel.value, 10) || 1;
+    renderExamContent();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  ["pagerTop", "pagerBottom"].forEach((id) => {
+    $(id).addEventListener("click", handlePagerClick);
+    $(id).addEventListener("change", handlePagerChange);
+  });
+
   $("btnToggleChecklist").addEventListener("click", () => {
     $("checklistPanel").classList.toggle("hidden");
   });
@@ -1057,8 +1382,8 @@
 
   // 交卷确认弹窗
   function askSubmit() {
-    const s = getSession(activeKey);
     const qMap = getQuestionMap();
+    const s = getSession(activeKey, qMap);
     const unanswered = s.questionIds.filter((id) => {
       const q = qMap.get(id);
       return q && !isAnswered(q, s.answers[id]);
@@ -1088,6 +1413,7 @@
       s.remainingSec = getDurationMin(activeKey) * 60;
       s.phase = "running";
       s.mode = meta.timed ? (store.lastMode || "exam") : "practice";
+      currentPage = 1;
       saveStore();
       updateExamHeaderUI(s, meta);
       renderExamContent();
@@ -1120,7 +1446,7 @@
     $("btnToggleSheet").setAttribute("aria-expanded", "false");
   });
 
-  // 试题区作答与操作代理事件
+  // 试题区作答与核对代理事件
   $("questionsContainer").addEventListener("change", (e) => {
     const inp = e.target;
     if (!inp.dataset || !inp.dataset.qid || !activeKey) return;
@@ -1128,7 +1454,7 @@
     if (s.phase === "finished") return;
     const qid = inp.dataset.qid;
     const qtype = inp.dataset.qtype;
-    // 刷题模式点击核对答案后锁定本题，避免答题卡与已显示判分高亮不同步
+    // 刷题模式核对后锁定本题，避免答题卡与已显示判分高亮不同步
     if (s.revealed && s.revealed[qid]) return;
 
     if (qtype === "multi") {
@@ -1142,7 +1468,6 @@
     } else {
       s.answers[qid] = inp.value;
     }
-    // 更新卡片内选项高亮态并刷新答题卡
     const card = document.getElementById(`card_${qid}`);
     if (card) {
       card.querySelectorAll(".opt-label").forEach((lbl) => {
@@ -1196,39 +1521,50 @@
     const removeBtn = e.target.closest("[data-remove-wrong]");
     if (removeBtn) {
       removeWrongId(removeBtn.dataset.removeWrong);
-      showToast("已将该题移出错题本");
+      showToast("已将该题移出当前题库错题本");
       renderExamContent();
     }
   });
 
-  // ---------------------- 大学生心理健康打印试卷 / 打印答案 ----------------------
+  // ---------------------- 打印试卷 / 打印答案 ----------------------
   function printPsychologyExam(mode) {
     if (!activeKey || !window.EXAM_PRINT) {
       showToast("打印模块未加载，请刷新页面重试");
       return;
     }
-    const s = getSession(activeKey);
+    const bank = getActiveBank();
     const qMap = getQuestionMap();
-    const list = (s.questionIds || []).map((id) => qMap.get(id)).filter(Boolean);
+    const s = getSession(activeKey, qMap);
+    const isDrill = isDrillEntry(activeKey);
+
+    let list = isDrill
+      ? getFilteredQuestions(s, qMap).map((x) => x.q)
+      : (s.questionIds || []).map((id) => qMap.get(id)).filter(Boolean);
+
     if (!list.length) {
-      showToast("当前试卷暂无题目可打印");
+      showToast("当前范围暂无题目可打印");
       return;
     }
+    // 超过 200 题时自动截取当前页，防止浏览器打印预览卡顿或崩溃
+    if (isDrill && list.length > PRINT_MAX_QUESTIONS) {
+      const start = (currentPage - 1) * PAGE_SIZE;
+      list = list.slice(start, start + PAGE_SIZE);
+      showToast(`题量超过 ${PRINT_MAX_QUESTIONS} 题，已自动改为打印当前页 ${list.length} 题`);
+    }
+
     const isAns = mode === "answer";
     const parts = [];
-
     const typeGroups = [
       { key: "single", label: "一、单项选择题" },
       { key: "multi", label: "二、多项选择题" },
       { key: "judge", label: "三、判断题" },
     ];
-    // 先按单选 -> 多选 -> 判断统一排序，保证顶部速查表与下方试卷/解析题号 100% 对齐
+    // 先按单选 -> 多选 -> 判断统一排序，保证顶部答案速查表与下方题号 100% 对齐
     const orderedGroups = typeGroups
       .map((grp) => ({ ...grp, items: list.filter((q) => q.type === grp.key) }))
       .filter((grp) => grp.items.length > 0);
     const orderedList = orderedGroups.flatMap((grp) => grp.items);
 
-    // 答案模式顶部输出所有题目的快速答案速查总表
     if (isAns) {
       const cells = orderedList.map((q, idx) => {
         const val = q.type === "judge" ? (q.answer === "T" ? "√" : "×") : (q.type === "multi" ? q.answer.join("") : q.answer);
@@ -1240,7 +1576,6 @@
     let globalNo = 1;
     orderedGroups.forEach((grp) => {
       const items = grp.items;
-      // 使用实际卷面分值函数（兼容综合卷 1.5/2/1 分 与 章节原卷每题 5 分）
       const pts = getQuestionPoints(items[0], activeKey);
       parts.push(`<div class="p-sec-title">${grp.label}（共 ${items.length} 题，每题 ${pts} 分，共 ${items.length * pts} 分）</div>`);
       items.forEach((q) => {
@@ -1250,7 +1585,6 @@
           if (q.type === "judge") {
             parts.push(`<div class="p-q"><p class="p-stem"><b class="p-no">${no}.</b>${escHtml(q.stem)}　（　　）</p></div>`);
           } else {
-            // q.options 是 [{ key, text }] 数组，不能当字典用 Object.keys 遍历
             const optsHtml = (q.options || [])
               .map((o) => `<div class="p-opt"><b>${escHtml(o.key)}.</b> ${escHtml(o.text)}</div>`)
               .join("");
@@ -1264,9 +1598,9 @@
 
     const paperTitle = $("activePaperTitle").textContent || "大学生心理健康教育模拟卷";
     window.EXAM_PRINT.printDocument({
-      docTitle: `${paperTitle}${isAns ? " - 参考答案" : " - 试卷"}`,
-      title: paperTitle,
-      subtitle: "依据教育部《普通高等学校学生心理健康教育课程教学基本要求》命制",
+      docTitle: `${bank.label} · ${paperTitle}${isAns ? " - 参考答案" : " - 试卷"}`,
+      title: `${bank.label} · ${paperTitle}`,
+      subtitle: bank.printSubtitle,
       metaLine: `共 ${list.length} 题 · 打印模式：${isAns ? "参考答案与解析" : "空白试卷"}`,
       mode,
       bodyHtml: parts.join(""),
@@ -1277,6 +1611,5 @@
   $("btnPrintAnswer").addEventListener("click", () => printPsychologyExam("answer"));
 
   // ---------------------- 初始化 ----------------------
-  renderGuidePanel();
-  renderStartView();
+  switchBank(activeBankId, true);
 })();
