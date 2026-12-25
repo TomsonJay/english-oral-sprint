@@ -70,15 +70,17 @@ function getPortalTheme() {
 }
 function applyPortalTheme(theme) {
   const effective = theme === 'dark' || theme === 'light' ? theme : null;
+  const isDark = effective ? effective === 'dark' : sysDark();
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) meta.content = effective || 'light dark';
-  if (effective) document.documentElement.setAttribute('data-theme', effective);
-  else document.documentElement.removeAttribute('data-theme');
-  return effective ? effective === 'dark' : sysDark();
+  // 始终显式写入实际生效的 data-theme，确保系统深色模式下与 CSS color-scheme 一致
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  return isDark;
 }
 
 const ids = Q.map((q) => q.id);
 const labels = [...types, '全部题目', '错题本', '我的收藏', '未练习', '随机练习'];
+const MAX_HISTORY = 20;
 const fresh = () => ({
   v: 'culture1',
   answers: {},
@@ -87,7 +89,8 @@ const fresh = () => ({
   theme: getPortalTheme() || (sysDark() ? 'dark' : 'light'),
   last: null,
   exam: null,
-  result: null
+  result: null,
+  history: []
 });
 
 let db = fresh();
@@ -95,6 +98,9 @@ let screen = 'home';
 let run = null;
 let checked = false;
 let reveal = false;
+let redoMode = false; // 标记用户主动点击了「重做本题」
+let recFilter = 'all'; // 答题记录筛选：all / ok / bad / s0 / s1 / s2
+let recLimit = 50;     // 答题记录分页条数上限
 let timerId = null;
 
 const title = (q) => types[q.s] + ' ' + q.n;
@@ -126,67 +132,113 @@ const valid = (q, v) =>
 const scoreOK = (x) => Number.isInteger(x) && x >= 0 && x <= 10;
 const state = (i) => (!db.answers[i] ? '' : db.answers[i].ok ? 'good' : 'bad');
 
-// 严格校验并还原本地存档或导入的 JSON 进度
-function restore(d) {
+// 校验并还原单个模考卷对象（兼容保留 id 与交卷时间戳 at）
+function restoreExamObj(x, isResult, strict) {
+  if (!x || typeof x !== 'object') return null;
+  const okExam =
+    Array.isArray(x.list) &&
+    x.list.length === 53 &&
+    new Set(x.list).size === 53 &&
+    x.list.every((i, j) => ids.includes(i) && Q[i].s === (j < 40 ? 0 : j < 50 ? 1 : 2)) &&
+    Number.isInteger(x.pos) &&
+    x.pos >= 0 &&
+    x.pos < 53 &&
+    Number.isFinite(x.end);
+  if (!okExam) {
+    if (strict) throw Error('bad exam');
+    return null;
+  }
+  const y = { list: x.list, pos: x.pos, end: x.end, picks: {}, points: {}, accept: {} };
+  if (isResult) {
+    if (typeof x.id === 'string' && x.id) y.id = x.id;
+    if (Number.isFinite(x.at) && x.at > 0) y.at = x.at;
+  }
+  for (const i of x.list) {
+    if (x.picks && x.picks[i] != null) {
+      if (valid(Q[i], x.picks[i])) y.picks[i] = x.picks[i];
+      else if (strict) throw Error('bad pick');
+    }
+    if (isResult && Q[i].s === 2 && x.points && scoreOK(x.points[i])) y.points[i] = x.points[i];
+    if (isResult && Q[i].s === 1 && x.accept && x.accept[i] === true && y.picks[i]) y.accept[i] = true;
+  }
+  return y;
+}
+
+// 还原本地存档或导入的 JSON 进度：
+// - strict=true（手动导入 JSON）：严格校验，出错直接抛异常提示
+// - strict=false（启动读取 localStorage）：单条字段异常仅跳过该条，绝不整库清零
+function restore(d, strict = true) {
   if (!d || d.v !== 'culture1') throw Error('invalid version');
   const data = fresh();
   for (const k of ['answers', 'stars', 'draft']) {
     if (!d[k] || typeof d[k] !== 'object') continue;
     for (const [id, x] of Object.entries(d[k])) {
-      if (!ids.includes(+id) || String(+id) !== id) throw Error('bad id');
+      const badId = !ids.includes(+id) || String(+id) !== id;
+      if (badId) {
+        if (strict) throw Error('bad id');
+        continue;
+      }
       const q = Q[id];
       if (k === 'stars') {
-        if (x !== true) throw Error('bad star');
+        if (x !== true) {
+          if (strict) throw Error('bad star');
+          continue;
+        }
         data.stars[id] = true;
       } else if (k === 'draft') {
-        if (!valid(q, x)) throw Error('bad draft');
+        if (!valid(q, x)) {
+          if (strict) throw Error('bad draft');
+          continue;
+        }
         data.draft[id] = x;
       } else {
-        if (!valid(q, x.v) || typeof x.ok !== 'boolean' || (q.s === 2 && !scoreOK(x.points))) {
-          throw Error('bad answer');
+        const okAns = x && valid(q, x.v) && typeof x.ok === 'boolean' && (q.s !== 2 || scoreOK(x.points));
+        if (!okAns) {
+          if (strict) throw Error('bad answer');
+          continue;
         }
-        data.answers[id] = { v: x.v, ok: x.ok, points: q.s === 2 ? x.points : Number(x.ok) };
+        const entry = { v: x.v, ok: x.ok, points: q.s === 2 ? x.points : Number(x.ok) };
+        // 向下兼容保留作答时间戳 at（旧存档无该字段时自动省略）
+        if (Number.isFinite(x.at) && x.at > 0) entry.at = x.at;
+        data.answers[id] = entry;
       }
     }
   }
   if (['dark', 'light'].includes(d.theme)) data.theme = d.theme;
   if (ids.includes(d.last)) data.last = d.last;
-  for (const k of ['exam', 'result']) {
-    const x = d[k];
-    if (!x) continue;
-    if (
-      !Array.isArray(x.list) ||
-      x.list.length !== 53 ||
-      new Set(x.list).size !== 53 ||
-      !x.list.every((i, j) => ids.includes(i) && Q[i].s === (j < 40 ? 0 : j < 50 ? 1 : 2)) ||
-      !Number.isInteger(x.pos) ||
-      x.pos < 0 ||
-      x.pos >= 53 ||
-      !Number.isFinite(x.end)
-    ) {
-      throw Error('bad exam');
-    }
-    const y = (data[k] = { list: x.list, pos: x.pos, end: x.end, picks: {}, points: {}, accept: {} });
-    for (const i of x.list) {
-      if (x.picks && x.picks[i] != null) {
-        if (!valid(Q[i], x.picks[i])) throw Error('bad pick');
-        y.picks[i] = x.picks[i];
-      }
-      if (k === 'result' && Q[i].s === 2 && x.points && scoreOK(x.points[i])) y.points[i] = x.points[i];
-      if (k === 'result' && Q[i].s === 1 && x.accept && x.accept[i] === true && y.picks[i]) y.accept[i] = true;
-    }
+  if (d.exam) data.exam = restoreExamObj(d.exam, false, strict);
+  if (d.result) data.result = restoreExamObj(d.result, true, strict);
+  if (Array.isArray(d.history)) {
+    data.history = d.history
+      .map((item) => restoreExamObj(item, true, false))
+      .filter(Boolean)
+      .slice(0, MAX_HISTORY);
+  }
+  // 兼容旧版存档：有 result 但还没有 history 时自动补成 1 条历史
+  if (!data.history.length && data.result) {
+    data.history.push(data.result);
   }
   return data;
 }
 
-try {
-  const raw = localStorage.getItem(KEY);
-  if (raw) db = restore(JSON.parse(raw));
-} catch (e) {}
+// 从 localStorage 读取并容错还原进度（供启动、跨标签页同步与 bfcache 恢复复用）
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      db = restore(JSON.parse(raw), false);
+    } else {
+      db = fresh();
+    }
+  } catch (e) {
+    // 仅在整段 JSON 都损坏不可解析时才回退空库，避免覆盖正常缓存
+    db = fresh();
+  }
+  const initPortal = getPortalTheme();
+  if (initPortal) db.theme = initPortal;
+}
 
-// 若全站 portal_theme 已有值，优先对齐它
-const initPortal = getPortalTheme();
-if (initPortal) db.theme = initPortal;
+loadFromStorage();
 
 function pool(k) {
   return ids.filter((i) =>
@@ -246,14 +298,48 @@ function header() {
   document.querySelectorAll('.desktop-nav, .mobile').forEach((el) => { el.innerHTML = nav; });
 }
 
-// 跨标签页同步全站深浅色主题
+// 跨标签页同步全站深浅色主题与思想文化素养答题记录
 window.addEventListener('storage', (e) => {
   if (e.key === THEME_KEY) {
     const p = getPortalTheme();
     db.theme = p || (sysDark() ? 'dark' : 'light');
     header();
+  } else if (e.key === KEY) {
+    loadFromStorage();
+    render(false);
   }
 });
+
+// 浏览器后退或 bfcache 恢复时重新读取最新本地存档并刷新视图
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) {
+    loadFromStorage();
+    render(false);
+  }
+});
+
+// 格式化时间戳为可读日期时间（旧数据无 at 时返回空串）
+function formatDateTime(ts) {
+  if (!Number.isFinite(ts) || ts <= 0) return '';
+  const d = new Date(ts);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// 截断长文本用于记录列表摘要展示
+function truncateText(text, maxLen = 70) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  return s.length > maxLen ? s.slice(0, maxLen) + '…' : s;
+}
+
+// 生成单条作答记录的简洁摘要文案（供「重做提示条」与「答题记录列表」复用）
+function formatUserAnswer(q, rec) {
+  if (!rec) return '';
+  if (q.s === 0) return `选 ${rec.v}`;
+  const raw = String(rec.v || '').trim();
+  if (q.s === 1) return raw ? `「${truncateText(raw, 40)}」` : '（未填写）';
+  return raw ? `自评 ${rec.points}/10 分 · ${truncateText(raw, 46)}` : `自评 ${rec.points}/10 分`;
+}
 
 // 格式化参考答案：先 HTML 转义防止 XSS，再把简答题的 "（3分）" / "(3分)" 高亮为徽章
 function keyText(q) {
@@ -324,11 +410,11 @@ function home() {
     <div class="tools">${btn('resume', (done ? '继续练习' : '开始练习') + icon('arrow'), 'btn start')}${btn('mock', db.exam ? '继续模考' : '80 分模考', 'btn alt')}</div>
   </section>
   <section class="card nums">${[
-    [3, done, '已练习', ''],
-    [6, 567 - done, '未练习', ''],
-    [4, wrong, '待巩固', 'red'],
-    [5, pool(5).length, '已收藏', 'gold']
-  ].map(([k, n, t, c]) => btn('set:' + k, `<strong class="${c}">${n}</strong><span>${t}</span>`, 'stat')).join('')}</section>
+    ['records', done, '已练习', ''],
+    ['set:6', 567 - done, '未练习', ''],
+    ['set:4', wrong, '待巩固', 'red'],
+    ['set:5', pool(5).length, '已收藏', 'gold']
+  ].map(([act, n, t, c]) => btn(act, `<strong class="${c}">${n}</strong><span>${t}</span>`, 'stat')).join('')}</section>
   <div class="between heading"><h2>专项练习</h2><div class="tools">${plain('set:7', '随机刷题')}${plain('browse', '题号与全文检索　›')}</div></div>
   <section class="routes">${types.map((t, k) => {
     const l = pool(k);
@@ -340,9 +426,9 @@ function home() {
     );
   }).join('')}
   <div class="card route reserved"><div class="row"><div class="round">${icon('book', 24)}</div><div><b>材料题</b><div class="muted">1 题 × 20 分 · 暂留空</div></div></div><div class="muted" style="margin-top:10px">暂未收录 · 模考按 80 分计</div></div></section>
-  <div class="between heading"><h2>复习工具</h2>${db.result ? plain('result', '上次答卷　›') : ''}</div>
+  <div class="between heading"><h2>复习工具</h2>${done > 0 || (db.history && db.history.length) ? plain('records', `答题记录 (${done})　›`) : db.result ? plain('result', '上次答卷　›') : ''}</div>
   <section class="card">
-    <div class="tools">${small('export', '导出进度')}${small('import', '导入进度')}${small('set:2', '简答背诵')}${btn('resetAll', '重置本地进度', 'btn btn-sm btn-danger')}</div>
+    <div class="tools">${small('records', '答题记录')}${small('export', '导出进度')}${small('import', '导入进度')}${small('set:2', '简答背诵')}${btn('resetAll', '重置本地进度', 'btn btn-sm btn-danger')}</div>
   </section>`;
 }
 
@@ -359,13 +445,29 @@ function begin(k, id, custom) {
 const current = () => (screen === 'test' ? db.exam : run);
 const here = () => current().list[current().pos];
 
-function jump(pos) {
+function jump(pos, opts = {}) {
   const session = current();
   if (!session || pos < 0 || pos >= session.list.length) return;
   session.pos = pos;
-  checked = false;
-  reveal = false;
-  if (screen === 'study') db.last = session.list[pos];
+  const qid = session.list[pos];
+  // 核心修复：非错题/重练模式下切回已做题且没有未提交草稿时，自动还原上次作答与解析
+  const shouldRestore =
+    screen === 'study' &&
+    !opts.redo &&
+    session.k !== 4 &&
+    session.k !== 8 &&
+    !db.draft[qid] &&
+    Boolean(db.answers[qid]);
+  if (shouldRestore) {
+    checked = true;
+    reveal = false;
+    redoMode = false;
+  } else {
+    checked = false;
+    reveal = false;
+    redoMode = Boolean(opts.redo);
+  }
+  if (screen === 'study') db.last = qid;
   save();
   render();
 }
@@ -455,6 +557,15 @@ function question() {
     : '';
   const end = pos === list.length - 1;
 
+  // 在错题本/模考重练/重做本题时，题干上方展示上次作答记录与快捷查看解析入口
+  const prevBar =
+    !exam && !done && record
+      ? `<div class="prev-record-bar">
+          <span>上次作答：<b>${esc(formatUserAnswer(q, record))}</b>（${q.s === 2 ? (record.points === 10 ? '已掌握' : '待巩固') : (record.ok ? '已掌握' : '答错')}）${record.at ? `<small> · ${formatDateTime(record.at)}</small>` : ''}</span>
+          ${plain('viewprev', '查看上次解析')}
+        </div>`
+      : '';
+
   return `<section class="card">
     <div class="between">${head}<div class="tools"><b>${pos + 1} / ${list.length}</b>${exam ? small('printpaper', '🖨️ 试卷') + small('printanswer', '📋 答案') : ''}${small('grid', '答题卡')}</div></div>
     ${track(pos + 1, list.length)}
@@ -462,6 +573,7 @@ function question() {
       <div class="tools">${badge(types[q.s])}${badge(exam ? `第 ${pos + 1} 题 · ${point} 分` : `第 ${q.n} 题`, '')}</div>
       ${exam ? `<small id="nanswered">已答 ${answered(session)} 题</small>` : plain('star', db.stars[i] ? '★ 已收藏' : '☆ 收藏')}
     </div>
+    ${prevBar}
     <h2 class="stem">${esc(q.t)}</h2>${field}
     ${q.s === 2 ? `<div class="between muted"><span>${exam ? '交卷后对照要点自评' : '可默背后直接查看要点'}</span><span id="chars">${v.trim().length} 字</span></div>` : ''}
     ${feedback}
@@ -473,7 +585,107 @@ function question() {
 
 function recordAnswer(i, v, points) {
   if (screen === 'study' && run && run.list[run.pos] === i && checked) delete db.draft[i];
-  db.answers[i] = { v, points, ok: points === (Q[i].s === 2 ? 10 : 1) };
+  // 写入最新作答并附带时间戳，供答题记录页按时间倒序展示
+  db.answers[i] = { v, points, ok: points === (Q[i].s === 2 ? 10 : 1), at: Date.now() };
+}
+
+// 答题记录视图：展示总览统计、历次模考成绩与可筛选的已答题明细列表
+function records() {
+  const { done, ok, wrong } = stats();
+  const acc = done ? Math.round((ok * 100) / done) : 0;
+  const hist = Array.isArray(db.history) ? db.history : [];
+
+  // 组装全部已答题并按时间倒序排列（旧数据无 at 时按题号倒序）
+  const answeredIds = Object.keys(db.answers)
+    .map((k) => Number(k))
+    .filter((id) => Q[id] && db.answers[id])
+    .sort((a, b) => ((db.answers[b].at || 0) - (db.answers[a].at || 0)) || (b - a));
+
+  const filterDefs = [
+    ['all', `全部 (${answeredIds.length})`],
+    ['ok', `已掌握 (${answeredIds.filter((i) => db.answers[i].ok).length})`],
+    ['bad', `待巩固 (${answeredIds.filter((i) => !db.answers[i].ok).length})`],
+    ['s0', `单选 (${answeredIds.filter((i) => Q[i].s === 0).length})`],
+    ['s1', `填空 (${answeredIds.filter((i) => Q[i].s === 1).length})`],
+    ['s2', `简答 (${answeredIds.filter((i) => Q[i].s === 2).length})`]
+  ];
+
+  const filtered = answeredIds.filter((i) => {
+    if (recFilter === 'ok') return db.answers[i].ok;
+    if (recFilter === 'bad') return !db.answers[i].ok;
+    if (recFilter === 's0') return Q[i].s === 0;
+    if (recFilter === 's1') return Q[i].s === 1;
+    if (recFilter === 's2') return Q[i].s === 2;
+    return true;
+  });
+
+  const shown = filtered.slice(0, recLimit);
+  const remain = Math.max(0, filtered.length - shown.length);
+
+  const histHtml = hist.length
+    ? `<section class="card">
+        <div class="between"><h2>历次模考记录</h2><span class="muted">保留最近 ${MAX_HISTORY} 次</span></div>
+        <div class="hist-list">
+          ${hist.map((h, idx) => {
+            const t = totals(h);
+            const timeLabel = formatDateTime(h.at) || `第 ${hist.length - idx} 次记录`;
+            const scoreLabel = t.remaining ? `待自评 ${t.remaining} 题` : `${t.total} / 80 分`;
+            return `<div class="hist-item">
+              <div class="hist-info">
+                <strong>${esc(scoreLabel)}</strong>
+                <span class="muted">${esc(timeLabel)} · 单选 ${t.values[0]}/40 · 填空 ${t.values[1]}/10 · 简答 ${t.values[2]}/30</span>
+              </div>
+              <button type="button" class="btn btn-sm" data-do="openhist:${idx}">查看答卷</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`
+    : '';
+
+  const listHtml = shown.length
+    ? `<div class="rec-list">
+        ${shown.map((i) => {
+          const q = Q[i];
+          const rec = db.answers[i];
+          const ansPreview = q.s === 0 ? `${q.a} · ${truncateText(q.o[AB.indexOf(q.a)] || '', 30)}` : truncateText(q.a, 46);
+          return `<button type="button" class="rec-item" data-do="open:${i}">
+            <div class="rec-head">
+              <div class="tools">${badge(title(q))}${badge(rec.ok ? '已掌握' : '待巩固', rec.ok ? 'green' : 'coral')}</div>
+              ${rec.at ? `<span class="rec-time">${esc(formatDateTime(rec.at))}</span>` : ''}
+            </div>
+            <div class="rec-stem">${esc(truncateText(q.t, 92))}</div>
+            <div class="rec-meta">
+              <span><b>你的作答：</b>${esc(formatUserAnswer(q, rec))}</span>
+              <span><b>参考答案：</b>${esc(ansPreview)}</span>
+            </div>
+          </button>`;
+        }).join('')}
+      </div>
+      ${remain > 0 ? `<div class="center" style="margin-top:14px">${btn('recmore', `加载更多（剩余 ${remain} 题）`, 'btn btn-sm')}</div>` : ''}`
+    : `<p class="note">${answeredIds.length ? '当前筛选下没有匹配的作答记录。' : '还没有任何答题记录，快去刷几道题吧！'}</p>
+       <div class="tools">${prime('set:0', '去刷单选题')}${small('home', '返回总览')}</div>`;
+
+  return `<section class="card">
+    <div class="between">
+      <h2>答题记录</h2>
+      <div class="tools">${small('home', '← 返回总览')}</div>
+    </div>
+    <div class="nums" style="padding:14px 0 4px">
+      <div class="stat"><strong>${done}</strong><span>已练习 / 567</span></div>
+      <div class="stat"><strong class="green">${ok}</strong><span>已掌握</span></div>
+      <div class="stat"><strong class="red">${wrong}</strong><span>待巩固</span></div>
+      <div class="stat"><strong>${acc}%</strong><span>正确率</span></div>
+    </div>
+    ${track(done, 567)}
+  </section>
+  ${histHtml}
+  <section class="card">
+    <div class="between"><h2>已答题明细</h2><span class="muted">点击任意题目可回看作答与解析</span></div>
+    <div class="rec-filters">
+      ${filterDefs.map(([k, lb]) => `<button type="button" class="rec-chip ${recFilter === k ? 'is-active' : ''}" data-do="recf:${k}">${lb}</button>`).join('')}
+    </div>
+    ${listHtml}
+  </section>`;
 }
 
 function check(show = false) {
@@ -587,7 +799,8 @@ function totals(x) {
 }
 
 function mock() {
-  const r = db.result && totals(db.result);
+  const hist = Array.isArray(db.history) ? db.history : [];
+  const recentList = hist.slice(0, 3);
   return `<section class="card">
     <div class="between"><h2>期末模拟考试</h2>${badge('53 题 · 满分 80 分')}</div>
     <div class="breakdown">${['单选题', '填空题', '简答题', '材料题']
@@ -598,7 +811,22 @@ function mock() {
       ? `<p class="note">正在考试，已答 ${answered(db.exam)} / 53 题。</p><div class="tools">${prime('backexam', '返回考场')}${small('printpaper', '🖨️ 打印试卷')}${small('printanswer', '📋 打印答案')}</div>`
       : `<div class="between"><label>时长　<select id="minutes"><option value="0">不限时</option>${[45, 60, 90, 120].map((n) => `<option value="${n}">${n} 分钟</option>`).join('')}</select></label>${prime('start', '开始模考')}</div>`}
   </section>
-  ${r ? `<div class="card between"><h3>上次模考　${r.remaining ? '待自评 ' + r.remaining + ' 题' : r.total + ' / 80 分'}</h3><div class="tools">${small('printpaper', '🖨️ 试卷')}${small('printanswer', '📋 答案')}${small('result', '查看答卷')}</div></div>` : ''}`;
+  ${recentList.length ? `<section class="card">
+    <div class="between"><h3>历史模考（共 ${hist.length} 次）</h3>${plain('records', '全部记录　›')}</div>
+    <div class="hist-list">
+      ${recentList.map((h, idx) => {
+        const r = totals(h);
+        const timeStr = formatDateTime(h.at) || `第 ${hist.length - idx} 次记录`;
+        return `<div class="hist-item">
+          <div class="hist-info">
+            <strong>${r.remaining ? '待自评 ' + r.remaining + ' 题' : r.total + ' / 80 分'}</strong>
+            <span class="muted">${esc(timeStr)}</span>
+          </div>
+          <div class="tools">${idx === 0 ? small('printpaper', '🖨️ 试卷') + small('printanswer', '📋 答案') : ''}<button type="button" class="btn btn-sm" data-do="openhist:${idx}">查看答卷</button></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </section>` : ''}`;
 }
 
 function paper() {
@@ -638,12 +866,25 @@ function finish(auto = false) {
       recordAnswer(i, v, objScore(x, i));
     }
   }
+  x.id = 'exam_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  x.at = Date.now();
+  if (!Array.isArray(db.history)) db.history = [];
+  // 保留最近 20 次模考答卷历史，方便多次对比与回看
+  db.history.unshift(x);
+  if (db.history.length > MAX_HISTORY) db.history = db.history.slice(0, MAX_HISTORY);
   db.result = x;
   db.exam = null;
   save();
   screen = 'result';
   render();
   if (auto) toast('时间到，已自动交卷');
+}
+
+// 同步当前正在修改评分/复核的答卷回到 db.history 对应记录
+function syncResultToHistory() {
+  if (!db.result || !Array.isArray(db.history)) return;
+  const idx = db.history.findIndex((h) => (db.result.id && h.id === db.result.id) || h === db.result);
+  if (idx >= 0) db.history[idx] = db.result;
 }
 
 function tick() {
@@ -710,6 +951,7 @@ function grade(i, n) {
     const x = db.result;
     x.points[i] = n;
     recordAnswer(i, x.picks[i] || '', n);
+    syncResultToHistory();
     save();
     header();
     $('#summary').innerHTML = summary();
@@ -801,7 +1043,7 @@ function printCultureExam(examObj, mode) {
 
 function render(scroll = true) {
   header();
-  main.innerHTML = ({ home, study: question, mock, test: question, result })[screen]();
+  main.innerHTML = ({ home, study: question, mock, test: question, result, records })[screen]();
   if (scroll) window.scrollTo(0, 0);
   tick();
 }
@@ -842,6 +1084,27 @@ function handle(action) {
     case 'result':
       navigate(a);
       break;
+    case 'records':
+      recLimit = 50;
+      navigate('records');
+      break;
+    case 'recf':
+      recFilter = arg || 'all';
+      recLimit = 50;
+      render(false);
+      break;
+    case 'recmore':
+      recLimit += 50;
+      render(false);
+      break;
+    case 'openhist': {
+      const target = Array.isArray(db.history) ? db.history[j] : null;
+      if (target) {
+        db.result = target;
+        navigate('result');
+      }
+      break;
+    }
     case 'study':
       begin(3, db.last);
       break;
@@ -921,7 +1184,15 @@ function handle(action) {
     }
     case 'redo':
       delete db.draft[here()];
-      jump(run.pos);
+      jump(run.pos, { redo: true });
+      break;
+    case 'viewprev':
+      if (db.answers[here()]) {
+        checked = true;
+        reveal = false;
+        redoMode = false;
+        render(false);
+      }
       break;
     case 'prev':
       jump(current().pos - 1);
@@ -974,6 +1245,7 @@ function handle(action) {
       if (x.accept[j]) delete x.accept[j];
       else x.accept[j] = true;
       recordAnswer(j, x.picks[j], objScore(x, j));
+      syncResultToHistory();
       save();
       const opened = [...main.querySelectorAll('details')].map((d) => d.open);
       render(false);
@@ -1057,7 +1329,7 @@ $('#upload').onchange = async (e) => {
   e.target.value = '';
   if (!file) return;
   try {
-    const data = restore(JSON.parse(await file.text()));
+    const data = restore(JSON.parse(await file.text()), true);
     if (confirm('导入会替换本机的进度、收藏和模考记录，确定导入吗？')) {
       db = data;
       save();
