@@ -174,8 +174,9 @@
   <!-- 隐藏的文件选择框，用于导入进度 JSON -->
   <input type="file" id="importFileInput" accept="application/json,.json" hidden />
 
-  <!-- 先加载由 build_site.py 生成的增强题库，再加载应用主逻辑 -->
+  <!-- 先加载由 build_site.py 生成的增强题库，再加载预置语音索引，最后加载应用主逻辑 -->
   <script src="./data.js"></script>
+  <script src="./audio/manifest.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

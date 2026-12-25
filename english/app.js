@@ -209,7 +209,7 @@
     }
   }
 
-  // ---------------------- Web Speech API 语音朗读 ----------------------
+  // ---------------------- 预置 Neural 音频 + 在线词典 + Web Speech 兜底 ----------------------
   let cachedVoices = [];
   function refreshVoices() {
     if ("speechSynthesis" in window) {
@@ -223,62 +223,221 @@
     }
   }
 
-  // 挑选最自然的目标口音语音
-  function pickBestVoice(accent) {
-    if (!cachedVoices.length) refreshVoices();
-    const targetPrefix = accent.toLowerCase();
-    const exactMatches = cachedVoices.filter((v) => v.lang && v.lang.toLowerCase() === targetPrefix);
-    const broadMatches = cachedVoices.filter((v) => v.lang && v.lang.toLowerCase().startsWith(targetPrefix.slice(0, 2)));
-    const candidates = exactMatches.length ? exactMatches : broadMatches;
-    if (!candidates.length) return null;
-    // 优先选择常见高质量合成声音
-    const preferred = candidates.find((v) =>
-      /natural|neural|google|microsoft|samantha|aria|jenny|daniel|libby/i.test(v.name)
-    );
-    return preferred || candidates[0];
+  // 与 gen_oral_audio.py 严格一致的单词索引键归一化规则
+  function normalizeWordKey(word) {
+    return String(word || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
   }
 
+  // 读取预置微软 Neural 音频清单（通过 manifest.js 挂载，兼容 file:// 与 HTTPS）
+  function getAudioManifest() {
+    return window.ORAL_AUDIO_MANIFEST || null;
+  }
+
+  // 获取当前口音对应的目录与展示标签
+  function getAccentConfig(accent) {
+    const manifest = getAudioManifest();
+    const code = accent === "en-GB" ? "en-GB" : "en-US";
+    if (manifest && manifest.voices && manifest.voices[code]) {
+      return manifest.voices[code];
+    }
+    return {
+      dir: code === "en-GB" ? "gb" : "us",
+      name: "",
+      label: code === "en-GB" ? "英音" : "美音",
+    };
+  }
+
+  // 严格筛选英文声源并按音质打分（绝不让中文语音如 Microsoft Huihui 硬读英文）
+  function pickBestVoice(accent) {
+    if (!cachedVoices.length) refreshVoices();
+    const target = String(accent || "en-US").toLowerCase();
+    // 仅允许英文语音进入候选列表
+    const enVoices = cachedVoices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
+    if (!enVoices.length) return null;
+
+    const scoreVoice = (v) => {
+      const name = String(v.name || "");
+      const lang = String(v.lang || "").toLowerCase();
+      let score = 0;
+      if (lang === target) score += 30;
+      if (/natural|neural|online/i.test(name)) score += 100;
+      if (/google/i.test(name)) score += 75;
+      if (/enhanced|premium|siri|samantha|daniel|ava|zoe|karen|moira/i.test(name)) score += 50;
+      // 降低老式机械音 SAPI5 / eSpeak 优先级，避免覆盖高质量神经网络语音
+      if (/microsoft\s+(david|zira|mark|george|hazel)|espeak/i.test(name)) score -= 40;
+      return score;
+    };
+
+    const ranked = enVoices.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a));
+    return ranked[0];
+  }
+
+  // 统一复用单个 HTMLAudioElement，避免移动端多次 new Audio() 触发自动播放限制
+  const audioEl = new Audio();
+  audioEl.preload = "auto";
+  let audioMode = null;     // "mp3" | "tts" | null
   let isSpeaking = false;
   let isPaused = false;
+  let playToken = 0;        // 每次播放/停止自增，防止快速连点时旧回调串台
+  let loadTimeoutId = null; // 在线词典请求超时句柄
 
-  // 停止当前语音播报
-  function stopSpeech() {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+  // 设置播放速率并开启不变调处理（兼容各内核属性名）
+  function applyPlaybackRate(el, rate) {
+    const safeRate = Math.min(2.0, Math.max(0.5, Number(rate) || 1.0));
+    el.playbackRate = safeRate;
+    if ("preservesPitch" in el) el.preservesPitch = true;
+    if ("webkitPreservesPitch" in el) el.webkitPreservesPitch = true;
+    if ("mozPreservesPitch" in el) el.mozPreservesPitch = true;
+  }
+
+  // 清理在线词典加载超时定时器
+  function clearLoadTimeout() {
+    if (loadTimeoutId) {
+      clearTimeout(loadTimeoutId);
+      loadTimeoutId = null;
     }
+  }
+
+  // 停止当前语音播报（resetElement=false 用于紧接着切歌/重播时避免多余 load() 触发 AbortError）
+  function stopSpeech(resetElement = true) {
+    playToken += 1;
+    clearLoadTimeout();
+    try {
+      audioEl.onended = null;
+      audioEl.onerror = null;
+      audioEl.onplaying = null;
+      audioEl.pause();
+      if (resetElement) {
+        audioEl.removeAttribute("src");
+        audioEl.load();
+      }
+    } catch (e) {}
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    audioMode = null;
     isSpeaking = false;
     isPaused = false;
     syncSpeechButtons();
   }
 
-  // 朗读指定英文文本（支持单词/短语/整篇）
-  function speakText(text, customRate) {
+  // 播放指定音频 URL（预置本地 MP3 或在线词典音频），失败时回调 onFail 回退
+  function playAudioUrl(url, rate, onFail, timeoutMs) {
+    // 不调用 load() 重置空 src，防止紧跟其后的 play() 被 Chrome 偶发中断报 AbortError
+    stopSpeech(false);
+    const myToken = playToken;
+    audioMode = "mp3";
+    isSpeaking = true;
+    isPaused = false;
+    syncSpeechButtons();
+
+    let settledFail = false;
+    const triggerFail = () => {
+      if (myToken !== playToken || settledFail) return;
+      settledFail = true;
+      clearLoadTimeout();
+      audioEl.onended = null;
+      audioEl.onerror = null;
+      audioEl.onplaying = null;
+      try {
+        audioEl.pause();
+        audioEl.removeAttribute("src");
+      } catch (e) {}
+      audioMode = null;
+      isSpeaking = false;
+      isPaused = false;
+      syncSpeechButtons();
+      if (typeof onFail === "function") onFail();
+    };
+
+    audioEl.onplaying = () => {
+      if (myToken !== playToken) return;
+      clearLoadTimeout();
+    };
+    audioEl.onended = () => {
+      if (myToken !== playToken) return;
+      clearLoadTimeout();
+      audioMode = null;
+      isSpeaking = false;
+      isPaused = false;
+      syncSpeechButtons();
+    };
+    audioEl.onerror = () => {
+      if (myToken !== playToken || !audioEl.error) return;
+      triggerFail();
+    };
+
+    if (timeoutMs && timeoutMs > 0) {
+      loadTimeoutId = setTimeout(triggerFail, timeoutMs);
+    }
+
+    audioEl.src = url;
+    applyPlaybackRate(audioEl, rate || store.prefs.rate || 1.0);
+    const playPromise = audioEl.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch((err) => {
+        if (myToken !== playToken) return;
+        const name = err && err.name ? err.name : "";
+        // 被新的播放/停止操作打断时直接忽略，不误报失败
+        if (name === "AbortError") return;
+        // 自动播放策略拦截时仅复位状态并提示再点一次，不误回退成系统中文语音
+        if (name === "NotAllowedError") {
+          clearLoadTimeout();
+          audioMode = null;
+          isSpeaking = false;
+          isPaused = false;
+          syncSpeechButtons();
+          showToast("浏览器拦截了自动播放，请再点一次播放按钮。");
+          return;
+        }
+        triggerFail();
+      });
+    }
+  }
+
+  // 兜底：修复版浏览器内置 Web Speech API（仅在无音频文件且词典不可用时使用）
+  function speakWithWebSpeech(text, customRate) {
     if (!("speechSynthesis" in window)) {
       showToast("当前浏览器不支持语音朗读，建议使用 Chrome/Edge/Safari。");
       return;
     }
     const clean = String(text || "").trim();
     if (!clean) return;
-    // 先清空排队中的旧语音，防止手机浏览器卡队列
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(clean);
     const accent = store.prefs.accent || "en-US";
     const voice = pickBestVoice(accent);
-    utter.lang = voice ? voice.lang : accent;
-    if (voice) utter.voice = voice;
+    // 系统没有英文语音包时直接提示，避免拿中文 Huihui 硬读塑料英语
+    if (!voice) {
+      showToast("当前浏览器离线且未安装英文语音包，请播放预置的真人标准语音。");
+      return;
+    }
+
+    stopSpeech();
+    const myToken = playToken;
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = voice.lang;
+    utter.voice = voice;
     utter.rate = Number(customRate || store.prefs.rate || 1.0);
     utter.pitch = 1.0;
 
+    audioMode = "tts";
     isSpeaking = true;
     isPaused = false;
     syncSpeechButtons();
 
     utter.onend = () => {
+      if (myToken !== playToken) return;
+      audioMode = null;
       isSpeaking = false;
       isPaused = false;
       syncSpeechButtons();
     };
     utter.onerror = () => {
+      if (myToken !== playToken) return;
+      audioMode = null;
       isSpeaking = false;
       isPaused = false;
       syncSpeechButtons();
@@ -286,9 +445,103 @@
     window.speechSynthesis.speak(utter);
   }
 
-  // 暂停或恢复朗读全文
+  // 朗读整篇课文（优先播放预置微软 Neural MP3，失败时回退 Web Speech）
+  function speakPassage(passage) {
+    if (!passage) return;
+    const manifest = getAudioManifest();
+    const cfg = getAccentConfig(store.prefs.accent);
+    const file = manifest && manifest.passages ? manifest.passages[String(passage.id)] : null;
+    if (file) {
+      playAudioUrl(
+        `./audio/${cfg.dir}/${file}`,
+        store.prefs.rate || 1.0,
+        () => speakWithWebSpeech(passage.text)
+      );
+      return;
+    }
+    speakWithWebSpeech(passage.text);
+  }
+
+  // 朗读翻译参考译文（优先播放预置微软 Neural MP3，失败时回退 Web Speech）
+  function speakTranslation(item) {
+    if (!item) return;
+    const fallbackText = item.ttsEn || item.en;
+    const manifest = getAudioManifest();
+    const cfg = getAccentConfig(store.prefs.accent);
+    const file = manifest && manifest.translations ? manifest.translations[String(item.id)] : null;
+    if (file) {
+      playAudioUrl(
+        `./audio/${cfg.dir}/${file}`,
+        store.prefs.rate || 1.0,
+        () => speakWithWebSpeech(fallbackText)
+      );
+      return;
+    }
+    speakWithWebSpeech(fallbackText);
+  }
+
+  // 点读单词或短语：本地 Neural 难词 MP3 -> 有道标准词典发音 -> 修复版英文 Web Speech
+  function speakWord(word, customRate) {
+    const clean = String(word || "").trim();
+    if (!clean) return;
+    const rate = Number(customRate || store.prefs.rate || 1.0);
+    const accent = store.prefs.accent || "en-US";
+    const manifest = getAudioManifest();
+    const cfg = getAccentConfig(accent);
+    const key = normalizeWordKey(clean);
+    const rawKey = clean.toLowerCase();
+    const file = manifest && manifest.words
+      ? (manifest.words[key] || manifest.words[rawKey])
+      : null;
+
+    if (file) {
+      playAudioUrl(
+        `./audio/${cfg.dir}/${file}`,
+        rate,
+        () => speakWithWebSpeech(clean, rate)
+      );
+      return;
+    }
+
+    // 未命中预置难词时，若联网且是短词组（<=4 词），优先尝试有道标准词典音频（type=1 英音, type=2 美音）
+    const wordCount = clean.split(/\s+/).filter(Boolean).length;
+    if (navigator.onLine !== false && wordCount <= 4) {
+      const dictType = accent === "en-GB" ? 1 : 2;
+      const dictUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(clean)}&type=${dictType}`;
+      playAudioUrl(dictUrl, rate, () => speakWithWebSpeech(clean, rate), 2500);
+      return;
+    }
+
+    speakWithWebSpeech(clean, rate);
+  }
+
+  // 兼容旧调用入口：短文本走单词三层点读，长文本走英文 Web Speech
+  function speakText(text, customRate) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    if (clean.split(/\s+/).length <= 4) {
+      speakWord(clean, customRate);
+    } else {
+      speakWithWebSpeech(clean, customRate);
+    }
+  }
+
+  // 暂停或恢复朗读（兼容 MP3 与 Web Speech）
   function togglePauseSpeech() {
-    if (!("speechSynthesis" in window) || !isSpeaking) return;
+    if (!isSpeaking) return;
+    if (audioMode === "mp3") {
+      if (isPaused) {
+        isPaused = false;
+        const p = audioEl.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } else {
+        audioEl.pause();
+        isPaused = true;
+      }
+      syncSpeechButtons();
+      return;
+    }
+    if (!("speechSynthesis" in window)) return;
     if (isPaused) {
       window.speechSynthesis.resume();
       isPaused = false;
@@ -299,8 +552,12 @@
     syncSpeechButtons();
   }
 
-  // 同步页面上朗读控制按钮文字
+  // 同步页面上朗读控制按钮文字与禁用态
   function syncSpeechButtons() {
+    const playBtn = document.getElementById("readPlayBtn");
+    if (playBtn) {
+      playBtn.textContent = isSpeaking && !isPaused ? "🔊 朗读中…" : "▶ 朗读全文";
+    }
     const pauseBtn = document.getElementById("readPauseBtn");
     if (pauseBtn) {
       pauseBtn.disabled = !isSpeaking;
@@ -948,10 +1205,10 @@
           <div class="sub-box">
             <div class="sub-box-title">
               <span>🔊 标准语音跟读</span>
-              <span style="font-weight:600;">${store.prefs.accent === "en-GB" ? "英音" : "美音"} · ${store.prefs.rate}x</span>
+              <span id="readVoiceMeta" style="font-weight:600;">${escapeHtml(getAccentConfig(store.prefs.accent).label)} · ${store.prefs.rate}x</span>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn btn-primary btn-sm" id="readPlayBtn">▶ 朗读全文</button>
+              <button type="button" class="btn btn-primary btn-sm" id="readPlayBtn">${isSpeaking && !isPaused ? "🔊 朗读中…" : "▶ 朗读全文"}</button>
               <button type="button" class="btn btn-sm" id="readPauseBtn" ${isSpeaking ? "" : "disabled"}>${isPaused ? "▶ 继续" : "⏸ 暂停"}</button>
               <button type="button" class="btn btn-sm" id="readStopTtsBtn" ${isSpeaking ? "" : "disabled"}>⏹ 停止</button>
             </div>
@@ -1028,30 +1285,39 @@
 
     bindReadCommonEvents();
 
-    // 正文点词即读（事件委托）
+    // 正文点词即读（事件委托，走三层点读引擎）
     document.getElementById("readingTextArea")?.addEventListener("click", (ev) => {
       const target = ev.target.closest("[data-speak]");
-      if (target) speakText(target.dataset.speak, 0.95);
+      if (target) speakWord(target.dataset.speak, 0.95);
     });
 
-    // 难词卡片点读
+    // 难词卡片点读（优先播放预置微软 Neural 难词 MP3）
     el.querySelectorAll(".hw-card[data-speak]").forEach((btn) => {
-      btn.addEventListener("click", () => speakText(btn.dataset.speak, 0.92));
+      btn.addEventListener("click", () => speakWord(btn.dataset.speak, 0.95));
     });
 
     // 全文跟读控制
-    document.getElementById("readPlayBtn")?.addEventListener("click", () => speakText(passage.text));
+    document.getElementById("readPlayBtn")?.addEventListener("click", () => speakPassage(passage));
     document.getElementById("readPauseBtn")?.addEventListener("click", togglePauseSpeech);
-    document.getElementById("readStopTtsBtn")?.addEventListener("click", stopSpeech);
+    document.getElementById("readStopTtsBtn")?.addEventListener("click", () => stopSpeech(true));
     document.getElementById("accentSelect")?.addEventListener("change", (ev) => {
+      stopSpeech();
       store.prefs.accent = ev.target.value;
       saveStore();
       renderReadView();
     });
     document.getElementById("rateSelect")?.addEventListener("change", (ev) => {
-      store.prefs.rate = Number(ev.target.value);
+      const nextRate = Number(ev.target.value);
+      store.prefs.rate = nextRate;
       saveStore();
-      renderReadView();
+      // 若当前正在播放预置 MP3，实时调整语速且不打断播放
+      if (isSpeaking && audioMode === "mp3") {
+        applyPlaybackRate(audioEl, nextRate);
+        const metaEl = document.getElementById("readVoiceMeta");
+        if (metaEl) metaEl.textContent = `${getAccentConfig(store.prefs.accent).label} · ${nextRate}x`;
+      } else {
+        renderReadView();
+      }
     });
 
     // 30 秒朗读计时器按钮
@@ -1289,7 +1555,7 @@
       el.querySelectorAll("[data-speak-trans]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const item = getTransById(Number(btn.dataset.speakTrans));
-          if (item) speakText(item.ttsEn, 0.95);
+          if (item) speakTranslation(item);
         });
       });
       el.querySelectorAll("[data-jump-card]").forEach((btn) => {
@@ -1393,7 +1659,7 @@
       renderTransView();
     });
     document.getElementById("speakTransAnswerBtn")?.addEventListener("click", () => {
-      speakText(item.ttsEn, 0.95);
+      speakTranslation(item);
     });
     document.getElementById("transFlashTimerBtn")?.addEventListener("click", toggleTransFlashTimer);
 
@@ -1762,13 +2028,13 @@
       ui.mockReadShowReview = !ui.mockReadShowReview;
       renderMockView();
     });
-    document.getElementById("mockReadSpeakBtn")?.addEventListener("click", () => speakText(passage.text));
+    document.getElementById("mockReadSpeakBtn")?.addEventListener("click", () => speakPassage(passage));
     document.getElementById("mockReadText")?.addEventListener("click", (ev) => {
       const target = ev.target.closest("[data-speak]");
-      if (target) speakText(target.dataset.speak, 0.95);
+      if (target) speakWord(target.dataset.speak, 0.95);
     });
     el.querySelectorAll(".hw-card[data-speak]").forEach((btn) => {
-      btn.addEventListener("click", () => speakText(btn.dataset.speak, 0.92));
+      btn.addEventListener("click", () => speakWord(btn.dataset.speak, 0.95));
     });
 
     // 模拟阶段 A：朗读计时
@@ -1880,7 +2146,7 @@
     el.querySelectorAll("[data-mock-tspeak]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const t = getTransById(Number(btn.dataset.mockTspeak));
-        if (t) speakText(t.ttsEn, 0.95);
+        if (t) speakTranslation(t);
       });
     });
 
