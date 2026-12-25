@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      // 首屏读取全站统一主题键（无手动设置时跟随系统偏好），防止浅/深色闪烁或白底错位
+      var _t = localStorage.getItem("portal_theme");
+      var _sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var _eff = (_t === "dark" || _t === "light") ? _t : (_sysDark ? "dark" : "light");
+      var _m = document.querySelector('meta[name="color-scheme"]');
+      if (_m) _m.content = (_t === "dark" || _t === "light") ? _t : "light dark";
+      document.documentElement.setAttribute("data-theme", _eff);
+    } catch (e) {}
+  </script>
+  <meta name="theme-color" content="#7c3aed" />
+  <title>学习计划 · 期末八科备考总站</title>
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="stylesheet" href="./plan.css" />
+</head>
+<body>
+  <!-- 全页拖拽导入覆盖层（仅拖入文件时显现） -->
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+    <div class="drop-overlay-box">
+      <div class="drop-overlay-icon">📥</div>
+      <strong>松手即可导入学习计划</strong>
+      <span>支持 .md / .markdown / .txt / .json</span>
+    </div>
+  </div>
+
+  <!-- 顶部导航栏：返回总站 + 计划标题 + 导入/导出/切换/备份/主题 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a class="back-chip" href="../index.html">← 总站</a>
+        <div class="brand-title">
+          <span class="brand-dot" aria-hidden="true">📅</span>
+          <strong id="topPlanTitle">学习计划</strong>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="planSelect" class="ctrl-select hidden" aria-label="切换学习计划"></select>
+        <button type="button" class="ctrl-btn" id="btnImportFile" title="选择文件导入">📥 导入</button>
+        <button type="button" class="ctrl-btn" id="btnOpenPaste" title="粘贴文本导入">📋 粘贴</button>
+
+        <!-- 导出菜单：使用原生 details 兼容全部浏览器，无需外链或 polyfill -->
+        <details class="export-menu hidden" id="exportMenu">
+          <summary class="ctrl-btn" title="导出当前学习计划">📤 导出</summary>
+          <div class="export-pop">
+            <button type="button" id="btnExportMd">📝 导出 Markdown（带勾选）</button>
+            <button type="button" id="btnExportJson">📦 导出 JSON（全部计划）</button>
+          </div>
+        </details>
+
+        <button type="button" class="ctrl-btn ctrl-danger hidden" id="btnDeletePlan" title="删除当前计划">🗑 删除</button>
+        <button type="button" class="icon-btn" id="btnOpenBackup" aria-label="全站数据备份" title="全站数据备份">
+          💾<span class="backup-dot hidden" id="backupDot" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="切换浅色或深色主题" title="切换浅色/深色主题">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 隐藏的文件选择器 -->
+  <input
+    type="file"
+    id="fileInput"
+    class="sr-only"
+    accept=".md,.markdown,.txt,.json,text/markdown,text/plain,application/json"
+  />
+
+  <main class="container">
+    <!-- 空状态：尚未导入任何学习计划 -->
+    <section id="emptyView" class="empty-card hidden" aria-label="导入学习计划">
+      <div class="empty-drop" id="emptyDropZone" role="button" tabindex="0" aria-label="点击或拖入学习计划文件">
+        <div class="empty-icon" aria-hidden="true">📅</div>
+        <h1>拖入或选择学习计划文件（.md / .txt / .json）</h1>
+        <p class="empty-sub">支持直接拖放文件到此页面，或点击下方按钮选择 / 粘贴</p>
+        <div class="empty-btns">
+          <button type="button" class="btn-primary" id="btnEmptyPick">📥 选择文件导入</button>
+          <button type="button" class="btn-secondary" id="btnEmptyPaste">📋 粘贴 Markdown</button>
+        </div>
+      </div>
+      <div class="format-tip">
+        <strong>格式小贴士：</strong>
+        <code>##</code> 写日期（如 <code>## 12 月 25 日</code>），
+        <code>###</code> 写时段（如 <code>### 14:00 – 15:30｜口语硬骨头</code>），
+        <code>- [ ]</code> 是可勾选任务，进度自动保存在当前浏览器。
+      </div>
+    </section>
+
+    <!-- 计划详情主体 -->
+    <div id="planView" class="hidden">
+      <!-- 头部概览卡片：标题、前言、总进度条、快捷按钮 -->
+      <section class="hero-card" aria-labelledby="planTitleHeading">
+        <div class="hero-top">
+          <h1 id="planTitleHeading" class="plan-main-title"></h1>
+          <div class="hero-controls">
+            <button type="button" class="ctrl-btn" id="btnJumpNow">⏩ 跳到现在</button>
+            <label class="toggle-chip">
+              <input type="checkbox" id="chkOnlyTodo" />
+              <span>只看未完成</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="totalProgressBar">
+            <div class="progress-fill" id="totalProgressFill"></div>
+          </div>
+          <span class="progress-label" id="totalProgressText">0 / 0（0%）</span>
+        </div>
+
+        <div id="planPreamble" class="plan-preamble hidden"></div>
+      </section>
+
+      <!-- 吸顶日程标签条 -->
+      <nav id="dayTabs" class="day-tabs" aria-label="计划章节与日期导航"></nav>
+
+      <!-- 章节与时间轴内容容器 -->
+      <div id="planSections" class="plan-sections"></div>
+    </div>
+  </main>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 原生模态框：粘贴 Markdown / JSON 导入 -->
+  <dialog id="pasteDialog" class="app-dialog" closedby="any" aria-labelledby="pasteDialogTitle">
+    <div class="dlg-head">
+      <h1 id="pasteDialogTitle">粘贴学习计划</h1>
+      <button type="button" class="dlg-close" id="btnClosePaste" aria-label="关闭弹窗">✕</button>
+    </div>
+    <p class="dlg-desc">直接粘贴 Markdown 或导出的 JSON 计划包文本即可导入：</p>
+    <input type="text" id="pasteFileName" class="dlg-input" placeholder="可选：给计划起个文件名，如 考前复习.md" />
+    <textarea
+      id="pasteTextarea"
+      class="dlg-textarea"
+      rows="10"
+      autofocus
+      placeholder="# 我的复习计划&#10;## 12 月 25 日&#10;### 14:00 – 15:30｜第一阶段&#10;- [ ] 完成第一项任务"
+    ></textarea>
+    <p class="dlg-err hidden" id="pasteError"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn-secondary" id="btnCancelPaste">取消</button>
+      <button type="button" class="btn-primary" id="btnDoPaste">导入计划</button>
+    </div>
+  </dialog>
+
+  <!-- 原生模态框：全站数据备份 -->
+  <dialog id="backupDialog" class="app-dialog" closedby="any" aria-labelledby="backupDialogTitle">
+    <div class="dlg-head">
+      <h1 id="backupDialogTitle">数据备份</h1>
+      <button type="button" class="dlg-close" id="btnCloseBackup" aria-label="关闭弹窗">✕</button>
+    </div>
+    <p class="dlg-desc">所有刷题与学习计划进度都自动保存在当前浏览器。<br />换设备或清理缓存前，记得导出一份备份文件。</p>
+    <div class="backup-meta" id="backupMetaBox"></div>
+    <div class="backup-warn hidden" id="backupFileWarn">
+      ⚠️ 当前是通过本地文件（file://）打开，和线上网址的数据互不互通。
+    </div>
+    <div class="dlg-actions dlg-actions-stack">
+      <button type="button" class="btn-primary" id="btnBackupExport" autofocus>📤 导出全站备份</button>
+      <button type="button" class="btn-secondary" id="btnBackupImport">📥 从备份恢复</button>
+    </div>
+    <input type="file" id="backupFileInput" class="sr-only" accept=".json,application/json" />
+  </dialog>
+
+  <script src="./plan-core.js"></script>
+  <script src="../shared/site-backup.js"></script>
+  <script src="./plan.js"></script>
+</body>
+</html>

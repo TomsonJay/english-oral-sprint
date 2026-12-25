@@ -53,13 +53,20 @@
 - 仅保留答案速查功能（彻底移除模拟考/练习页面），包含 234 题 + 6 篇阅读材料 + 原文 `military-reference.pdf`。
 - 支持题干/选项/解析说明/阅读材料/题号秒搜、展开/收起全部选项、卡片内联「校对答案」（写回 `military_sprint_v1.overrides`）、动态统计待核对与已校对数、收藏与 JSON 备份导入导出（`mil-search-bm-v1`）。
 
+### 8. 学习计划 & 全站备份（`plan/`、`shared/site-backup.js`）
+- **学习计划时间轴（`plan/`）**：支持拖放、选择文件或粘贴导入 `.md` / `.markdown` / `.txt` / `.json`（`study-plan-export-v1`）。自动识别 `##` 里的日期（如 `12 月 25 日`）、`###` 里的时段（如 `14:00 – 15:30`）与 `- [ ]` 任务项，高亮「进行中」时段、吸顶日程标签条快速跳转、实时勾选自动持久化（本地键 `study_plan_v1`），并可导出带勾选状态的 Markdown 或完整计划包 JSON。
+- **首页概览小部件**：总站首页直接展示当前/下一时段及前 3 条未完成任务，支持直接在首页勾选或拖入计划文件导入。
+- **全站一键备份与恢复（`shared/site-backup.js`）**：总站顶栏与计划页均提供 `💾` 按钮，支持导出全部 `localStorage` 数据为单个 JSON 备份、一键恢复、静默申请浏览器持久存储（`navigator.storage.persist`），并在数据变更未备份时显示小红点提醒（超过 24h 显示温和提示）。
+
 ## 目录结构
 
 ```text
 .
 ├── .nojekyll            # 禁用 GitHub Pages Jekyll 处理
 ├── favicon.ico          # 统一站点图标
-├── index.html           # 七科总站导航门户
+├── index.html           # 八科总站导航门户（含学习计划小部件与全站备份弹窗）
+├── plan/                # 学习计划导入与时间轴打卡页（study_plan_v1）
+├── shared/              # 全站共享工具（exam-print.js、site-backup.js）
 ├── english/             # 英语口语冲刺台
 ├── english-written/     # 英语笔试动态模拟 & 自由练
 ├── c-written/           # C 语言笔试动态模拟 & 自由练
